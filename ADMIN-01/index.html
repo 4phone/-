@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L+XoxzyrkPV1uEFgMnhIOOUyjqGnusCLukdHucbcg4c='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OIhg5JE7tH1YGVhNTZS2sBAQbAQ2BvnO2X4vZp/eQcc='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2363,7 +2363,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-11-30.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-11-30.3';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -7958,7 +7958,7 @@
            유선: 유선 단가표의 통신사 · 속도 · TV 상품 → 합계(액면단가) · 상품권(유선상품권)
            모바일: 모바일 단가표의 거래처 · 모델(용량) · 요금제 구간 · 가입 유형(010/MNP/기변) · 공시/선약 → 단가 / 부가서비스 유치·미유치 → 추가·차감
            확실하지 않으면 넣지 않고 이유를 알려 줌 (장부에 직접 적은 값은 덮지 않음) */
-        function feeNorm(t) { return String(t || '').toLowerCase().replace(/\s+/g, ''); }
+        function feeNorm(t) { t = String(t || ''); try { t = t.normalize('NFC'); } catch (e) { /* 예전 브라우저 */ } return t.toLowerCase().replace(/\s+/g, ''); }
         function polAt(day) {   // 그 날짜에 쓰던 유선 단가표 (보관된 최근 10개 중) — 없으면 지금 단가표
             var l = ((db && db.policies) || []).filter(function (p) { return p.data && polWhen(p).day <= day; }).sort(function (a, b) { return polWhen(b).t - polWhen(a).t || polCurAt(b) - polCurAt(a); });
             return l[0] || polCur();
@@ -8222,12 +8222,13 @@
             return ns.length ? Math.min.apply(null, ns) : 0;
         }
         function feePlanKey(t) { return feeNorm(t).replace(/플랜|요금제/g, '').replace(/[-_.,()]/g, '').replace(/업$/, ''); }
-        function feePlanHit(tname, plan) {   // 표 이름 괄호 안 요금제 목록에 이 요금제가 있나 (초이스110/130 폰케어 → 초이스110폰케어 · 초이스130폰케어)
-            var p = /\(([^)]*)\)/.exec(tname || ''), pk = feePlanKey(plan); if (!p || pk.length < 3) return 0;
+        function feePlanHit(tname, plan) { return feePlanHit0(tname, plan, false) || feePlanHit0(tname, plan, true); }   // 11-30.3
+        function feePlanHit0(tname, plan, strip) {   // 표 이름 괄호 안 요금제 목록에 이 요금제가 있나 (초이스110/130 폰케어 → 초이스110폰케어 · 초이스130폰케어)
+            var p = /\(([^)]*)\)/.exec(tname || ''), pk = feePlanKey(plan); if (strip) pk = pk.replace(/^(5gx?|lte|4g)(?=\D)/, ''); if (!p || pk.length < 3) return 0;   // 11-30.3: 못 찾으면 '5G T플랜 세이브' · 'LTE …' 앞말 빼고 한 번 더
             var best = 0;
             p[1].split(/\s*[·,]\s*|\s+\/\s+/).forEach(function (it) {
                 var k = feePlanKey(it), m = /^(.*?)(\d+)((?:\/\d+)+)(.*)$/.exec(k), vs = m ? [m[2]].concat(m[3].split('/').filter(Boolean)).map(function (n) { return m[1] + n + m[4]; }) : [k];
-                vs.forEach(function (v) { if (v.length < 3) return; if (v === pk) best = Math.max(best, 100 + v.length); else if (v.length >= 4 && pk.indexOf(v) === 0 && !/^\d/.test(pk.slice(v.length))) best = Math.max(best, v.length); });
+                vs.forEach(function (v) { if (v.length < 3) return; if (v === pk) best = Math.max(best, 100 + v.length); else if (v.length >= 4 && pk.indexOf(v) === 0 && (!/^\d/.test(pk.slice(v.length)) || !/\d$/.test(v))) best = Math.max(best, v.length); });
             });
             return best;
         }
@@ -8262,6 +8263,7 @@
             return { id: id, n: t0.n, g: t0.g, w: Math.round(hit[0].w), z: hit[0].z, name: hit[0].n };
         }
         function regFeeMobile(rec) {
+            try { ['plan', 'model', 'type', 'dealer', 'carrier', 'extra'].forEach(function (k) { if (typeof rec[k] === 'string') rec[k] = rec[k].normalize('NFC'); }); } catch (eN) { /* 예전 브라우저 */ }   // 11-30.3: 풀린 한글(NFD) → 붙은 한글
             var model = String(rec.model || ''), ty = String(rec.type || '');
             if (/선불|모빙/i.test(model + ' ' + ty + ' ' + (rec.dealer || ''))) return { why: '선불 개통은 단가표 밖이라 직접 적어 주세요' };
             var b = mfPolBase(rec.dealer, rec.carrier); if (b.st !== 'dl') return { why: b.st === 'nodealer' ? '거래처 ' + rec.dealer + ' 모바일 단가표가 없어요' : b.st === 'car' ? '거래처 단가표 통신사(' + b.pc + ')와 가입 통신사(' + b.fc + ')가 달라요 — 거래처나 통신사 칸을 확인해 주세요' : '모바일 단가표를 아직 못 불러왔어요' };
