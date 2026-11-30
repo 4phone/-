@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E9x/zpIQZWAGhLVkJb7I11zIin6i/kJDqC97BzEn9Ko='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/EvImT40iEMHE0jPKWvF5W4YxQN+wx0vV2YNVZnOTbI='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2363,7 +2363,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-11-27.3';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-11-30.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -9640,7 +9640,7 @@
             if (!a || typeof a.id !== 'string') return null;
             var sv = function (v, n) { return String(v == null ? '' : v).slice(0, n); }, k = /^(net|mob|rent|other|fail)$/.test(a.k) ? a.k : 'fail';
             return { id: a.id.slice(0, 40), k: k, c: /^(new|recare|cust|other)$/.test(a.c) ? a.c : k === 'other' ? 'other' : k === 'fail' ? '' : 'new', st: AI_ST_TXT[a.st] ? a.st : '',
-                s: Array.isArray(a.s) ? a.s.map(function (x) { return sv(x, 100); }).filter(Boolean).slice(0, 6) : [], nx: sv(a.nx, 40), nm: sv(a.nm, 21), e: sv(a.e, 60), cur: sv(a.cur, 20), du: +a.du > 0 && +a.du < 36000 ? Math.round(+a.du) : 0,
+                s: Array.isArray(a.s) ? a.s.map(function (x) { return sv(x, 100); }).filter(Boolean).slice(0, 6) : [], nx: sv(a.nx, 40), nm: sv(a.nm, 21), e: sv(a.e, 60), cur: sv(a.cur, 20), o: sv(a.o, 60), du: +a.du > 0 && +a.du < 36000 ? Math.round(+a.du) : 0,
                 pr: Array.isArray(a.pr) ? a.pr.filter(function (p) { return p && p.what; }).map(function (p) { return { when: sv(p.when, 16), what: sv(p.what, 40), who: p.who === 'cust' ? 'cust' : 'us' }; }).slice(0, 3) : [] };
         }
         function aiPrText(p) {   // '11/10 14:00 다시 전화 (우리)'
@@ -9661,7 +9661,7 @@
             return h('div', { class: 'ib-aiw', 'data-fk': 'ib-aivia-' + x.id }, h('div', { class: 'ib-aivia' }, '📱 ' + ibHms(rc.t) + ' 착신 통화 요약' + (w.ph ? ' · ' + mfPhone(w.ph) : rc.n4 ? ' · 끝 ' + rc.n4 : '') + (w.nm ? ' (' + w.nm + ')' : '') + (rc.ai.du ? ' · ⏱ ' + durTxt(rc.ai.du) : '')), b);
         }
         function ibAiW(x) {   // 11-20.11: 요약은 줄 아래 전체 폭으로 크게
-            var b = aiSumBox(x) || (x.kind === 'snd' ? h('div', { class: 'ib-aisum' }, Date.now() - x.t < 900000 ? '🤖 녹음 요약을 기다리는 중이에요' : '🎙 녹음 요약 없음 (녹음이 안 올라왔어요)') : null);
+            var b = aiSumBox(x) || (x.kind === 'snd' || (x.kind === 'rcv' && Date.now() - x.t < 3 * 86400000) ? h('div', { class: 'ib-aisum' }, Date.now() - x.t < 900000 ? '🤖 녹음 요약을 기다리는 중이에요' : '🎙 녹음 요약 없음 (녹음이 안 올라왔어요 · 업무폰 통화 녹음·자동 올리기 확인)') : null);   // 11-30.1: 착신 줄도
             return b ? h('div', { class: 'ib-aiw' }, b) : null;
         }
         function ibWho(x) {   // 11-26.6: 연락처 이름 · 전체 번호 (예전 녹음은 이름에 '통화 ' 이 붙어 왔음 → 떼고, 숫자면 번호로)
@@ -9673,8 +9673,9 @@
         function aiSumBox(x) {   // 콜 인입 줄 아래: 분류 · 요약 · 약속 (서버가 바로 적어 둔 것)
             var a = x.ai; if (!a) return null;
             if (a.k === 'fail') return h('div', { class: 'ib-aisum bad', 'data-fk': 'ib-aisum' }, '🤖 요약 실패' + (a.e ? ' — ' + a.e : ''));
-            if (!a.s.length && !a.pr.length) return null;
-            var lab = aiCatLabel(a.k, a.c, x.kind === 'snd' ? 'out' : 'in');
+            a.s = Array.isArray(a.s) ? a.s : []; a.pr = Array.isArray(a.pr) ? a.pr : [];
+            if (!a.s.length && !a.pr.length) a = Object.assign({}, a, { s: [a.o || '통화 내용이 거의 없어요 (요약할 말이 없었음)'] });   // 예전 빈 요약도 줄은 보이게
+            var lab = aiCatLabel(a.k, a.c, x.kind === 'snd' ? 'out' : 'in') + (a.o && a.c === 'other' ? ' · ' + a.o : '');
             return h('div', { class: 'ib-aisum c-' + (a.c || 'new'), 'data-fk': 'ib-aisum' },
                 h('div', { class: 'ib-aisum-h' }, h('b', { class: 'ib-aicat' }, '🤖 ' + lab), a.nm ? h('span', {}, ' · ' + a.nm.replace(/\?$/, ' ❓')) : null, a.st && a.c !== 'cust' && a.c !== 'other' ? h('span', { class: 'ib-aist' }, ' · 성공 가능성 ' + AI_ST_TXT[a.st]) : null,
                     a.mv ? h('span', { class: 'ib-aist' }, ' · 착신 줄에서 옮긴 요약') : null,
