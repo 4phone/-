@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Hp1EGxKAoogL2ARBVCBfJWNDeCJ1y5pI47Rf9YkzI08='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MZy7kh244Ny+xjaheXV9NrJ+iq9hOKd/n1AcIVaCvpI='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2365,7 +2365,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-11-30.4';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-11-30.5';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -9922,7 +9922,7 @@
             if (ai.recOld) txt = '📁 자동 올리기: Apps Script 1120-3 배포 필요';
             else if (!R) txt = '📁 자동 올리기 확인 중…';
             else if (!R.folder) txt = '📁 자동 올리기 꺼짐 (Apps Script에서 recSetup 실행 필요)';
-            else txt = (R.on ? '📁 자동 올리기 켜짐 · 5분마다' : '📁 자동 올리기 꺼짐') + (L && L.t ? ' · 마지막 확인 ' + actHm(L.t) : '') + (R.waiting ? ' · 폴더 대기 ' + R.waiting + '건' : '') + (!R.key ? ' · ⚠ Gemini 키 없음' : '');
+            else txt = (R.on ? '📁 자동 올리기 켜짐 · 1분마다' : '📁 자동 올리기 꺼짐') + (L && L.t ? ' · 마지막 확인 ' + actHm(L.t) : '') + (R.waiting ? ' · 폴더 대기 ' + R.waiting + '건' : '') + (!R.key ? ' · ⚠ Gemini 키 없음' : '');
             return h('span', { class: 'ai-rec' + (R && R.on && R.key ? ' on' : ''), 'data-fk': 'ai-rec' }, txt,
                 R && R.folder ? h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'ai-rec-now', disabled: ai.recRun ? true : null, onclick: function () { aiRecNow(this); } }, ai.recRun ? '확인하는 중…' : '지금 확인') : null,
                 h('button', { type: 'button', class: 'btn btn-sm', onclick: aiKeyOpen2 }, '⚙ 설정·방법'));
@@ -9932,10 +9932,10 @@
             var outBody = JSON.stringify({ action: 'callIn', key: '【휴대폰 연결 키】', num: '{call_number}', dir: 'out' });
             return h('div', { class: 'ai-setup' },
                 h('h4', {}, '📁 통화 녹음 자동 올리기 (파일 안 넣어도 됨)'),
-                h('p', { class: 'ph-tip' }, R ? (R.folder ? (R.on ? '✅ 켜짐 · 5분마다 폴더를 확인해 새 녹음을 요약해요.' : '⏸ 폴더는 있는데 꺼져 있어요. Apps Script에서 recSetup 을 다시 실행해 주세요.') : '아직 폴더가 없어요. 아래 ① 부터 해 주세요.') : ai.recOld ? 'Apps Script를 새 버전(1120-3)으로 배포해야 써요.' : '상태를 확인하는 중이에요…'),
+                h('p', { class: 'ph-tip' }, R ? (R.folder ? (R.on ? '✅ 켜짐 · 1분마다 폴더를 확인해 새 녹음을 요약해요. 업무폰 DriveSync는 스케줄을 가장 짧게 · 최소 배터리 0% · WiFi와 모바일 데이터로 맞춰 두세요 (안 그러면 녹음이 늦게 올라와요).' : '⏸ 폴더는 있는데 꺼져 있어요. Apps Script에서 recSetup 을 다시 실행해 주세요.') : '아직 폴더가 없어요. 아래 ① 부터 해 주세요.') : ai.recOld ? 'Apps Script를 새 버전(1120-3)으로 배포해야 써요.' : '상태를 확인하는 중이에요…'),
                 url ? h('p', {}, '폴더: ', h('a', { href: url, target: '_blank', rel: 'noopener' }, R.folder + ' 열기')) : null,
                 h('ol', { class: 'ai-steps' },
-                    h('li', {}, 'Apps Script 편집기 → 위 함수 고르기에서 ', h('b', {}, 'recSetup'), ' → [실행] → 권한 허용 (폴더 만들기 + 5분마다 확인 켜기)'),
+                    h('li', {}, 'Apps Script 편집기 → 위 함수 고르기에서 ', h('b', {}, 'recSetup'), ' → [실행] → 권한 허용 (폴더 만들기 + 1분마다 확인 켜기)'),
                     h('li', {}, '업무폰 Play 스토어 → ', h('b', {}, 'Autosync for Google Drive'), ' 설치 → 대표님 구글 계정으로 로그인'),
                     h('li', {}, '폴더 연결: 휴대폰 폴더 ', h('b', {}, 'Recordings/Call'), ' (삼성 통화 녹음) ↔ 드라이브 ', h('b', {}, '사거리인터넷_ADMIN (삭제 금지) › 통화녹음_자동올리기 › 업무폰 이름 폴더(예: 업무폰1)'), ' · 방식 ', h('b', {}, '업로드만(Upload only)')),
                     h('li', {}, '휴대폰 전화 앱 → 설정 → 통화 녹음 → ', h('b', {}, '모든 통화 자동 녹음'), ' 켜기'),
