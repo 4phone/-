@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OIhg5JE7tH1YGVhNTZS2sBAQbAQ2BvnO2X4vZp/eQcc='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Hp1EGxKAoogL2ARBVCBfJWNDeCJ1y5pI47Rf9YkzI08='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -770,6 +770,8 @@
         .cl-idr { display: block; width: 100%; max-width: 76px; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: 11.5px; line-height: 1.25; font-weight: 800; white-space: nowrap; text-align: center; padding: 3px 4px; min-height: 28px; border-radius: 8px; border: 1.5px solid #00A0DC; background: #fff; color: #00739E; cursor: pointer; }
         .cl-idr span { display: block; } .cl-idr:hover { background: #E6F7FD; }
         @media (pointer: coarse) { .cl-idr { min-height: 40px; font-size: 12.5px; } }
+        .ib-aiwarn { margin: 4px 0; padding: 4px 8px; border-radius: 6px; background: #FFF1E6; color: #A8430F; font-weight: 700; font-size: 13px; }
+        .ib-aimeta { margin-top: 4px; font-size: 12px; color: var(--muted); } .ib-aimeta.warn { color: #A8430F; font-weight: 700; }
         .ib-aivia { font-size: 12px; font-weight: 700; color: #1F6F3F; margin: 0 0 4px; }
         .cl-grip { display: inline-block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; padding: 2px 6px 2px 0; margin-right: 2px; color: #8A8F75; font-size: 16px; line-height: 1; vertical-align: middle; }
         .cl-grip:hover { color: #3E441E; } tr.cl-dragging { opacity: .45; } tr.cl-dragging .cl-grip { cursor: grabbing; }
@@ -2363,7 +2365,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-11-30.3';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-11-30.4';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -9643,6 +9645,7 @@
             var sv = function (v, n) { return String(v == null ? '' : v).slice(0, n); }, k = /^(net|mob|rent|other|fail)$/.test(a.k) ? a.k : 'fail';
             return { id: a.id.slice(0, 40), k: k, c: /^(new|recare|cust|other)$/.test(a.c) ? a.c : k === 'other' ? 'other' : k === 'fail' ? '' : 'new', st: AI_ST_TXT[a.st] ? a.st : '',
                 s: Array.isArray(a.s) ? a.s.map(function (x) { return sv(x, 100); }).filter(Boolean).slice(0, 6) : [], nx: sv(a.nx, 40), nm: sv(a.nm, 21), e: sv(a.e, 60), cur: sv(a.cur, 20), o: sv(a.o, 60), du: +a.du > 0 && +a.du < 36000 ? Math.round(+a.du) : 0,
+                hw: /^(num|mnum|name|name2|time|snd|hand)$/.test(a.hw) ? a.hw : '', wn: sv(a.wn, 90), mv: a.mv ? 1 : 0, lu: +a.lu > 0 && +a.lu < 864000 ? Math.round(+a.lu) : 0, la: +a.la > 0 && +a.la < 3600 ? Math.round(+a.la) : 0,
                 pr: Array.isArray(a.pr) ? a.pr.filter(function (p) { return p && p.what; }).map(function (p) { return { when: sv(p.when, 16), what: sv(p.what, 40), who: p.who === 'cust' ? 'cust' : 'us' }; }).slice(0, 3) : [] };
         }
         function aiPrText(p) {   // '11/10 14:00 다시 전화 (우리)'
@@ -9678,20 +9681,29 @@
             a.s = Array.isArray(a.s) ? a.s : []; a.pr = Array.isArray(a.pr) ? a.pr : [];
             if (!a.s.length && !a.pr.length) a = Object.assign({}, a, { s: [a.o || '통화 내용이 거의 없어요 (요약할 말이 없었음)'] });   // 예전 빈 요약도 줄은 보이게
             var lab = aiCatLabel(a.k, a.c, x.kind === 'snd' ? 'out' : 'in') + (a.o && a.c === 'other' ? ' · ' + a.o : '');
+            var HW = { num: '🔗 녹음 파일의 번호로 연결', mnum: '🔗 업무폰이 알려 준 번호로 연결', name: '🔗 녹음 파일의 연락처 이름으로 연결', name2: '🔗 녹음 파일의 연락처 이름으로 연결', time: '⚠ 번호·이름 없는 녹음이라 시각만 보고 연결 — 다른 통화면 [🔀]', snd: '🔗 업무폰 발신 기록으로 연결', hand: '✋ 직원이 직접 옮긴 요약' };
+            var meta = [HW[a.hw] || '', a.lu || a.la ? '⏱ ' + (a.lu ? '통화 → 올라옴 ' + durTxt(a.lu) : '') + (a.lu && a.la ? ' · ' : '') + (a.la ? '요약 ' + durTxt(a.la) : '') : ''].filter(Boolean).join(' · ');
             return h('div', { class: 'ib-aisum c-' + (a.c || 'new'), 'data-fk': 'ib-aisum' },
                 h('div', { class: 'ib-aisum-h' }, h('b', { class: 'ib-aicat' }, '🤖 ' + lab), a.nm ? h('span', {}, ' · ' + a.nm.replace(/\?$/, ' ❓')) : null, a.st && a.c !== 'cust' && a.c !== 'other' ? h('span', { class: 'ib-aist' }, ' · 성공 가능성 ' + AI_ST_TXT[a.st]) : null,
-                    a.mv ? h('span', { class: 'ib-aist' }, ' · 착신 줄에서 옮긴 요약') : null,
-                    x.kind === 'rcv' ? h('button', { type: 'button', class: 'link-btn ib-aimv', 'data-act': 'ai-move', title: '이 착신 전화의 내용이 아니면(다른 번호·직원이 건 전화) 요약을 떼서 발신 내역으로 옮겨요', onclick: function (ev) {
+                    a.mv && a.hw !== 'hand' ? h('span', { class: 'ib-aist' }, ' · 착신 줄에서 옮긴 요약') : null,
+                    x.kind === 'rcv' || x.kind === 'snd' ? h('button', { type: 'button', class: 'link-btn ib-aimv', 'data-act': 'ai-move', title: '이 번호의 통화 내용이 아니면, 실제 통화한 번호로 요약을 옮겨요 (번호를 모르면 발신 내역으로)', onclick: function (ev) {
                         ev.stopPropagation();
-                        if (!confirm('이 요약이 이 착신 전화(' + (x.phone || x.n4 || '') + ') 내용이 아닌가요?\n요약을 떼서 발신 내역(발신 전화 줄)으로 옮겨요.')) return;
-                        var b = ev.currentTarget; b.disabled = true; b.textContent = '옮기는 중…';
-                        ibCall('aiMove', { ib: x.id }).then(function (r) {
-                            if (!r || !r.ok) throw new Error(r && r.error === 'bad_action' ? '서버(Apps Script)를 1120-14로 배포한 뒤에 쓸 수 있어요.' : (r && r.message) || '옮기지 못했어요.');
-                            delete x.ai; toast('요약을 발신 내역으로 옮겼어요.'); ibLoad(true);
-                        }).catch(function (e) { b.disabled = false; b.textContent = '🔀 다른 통화예요 → 발신으로'; toast(e && e.message ? e.message : '옮기지 못했어요.'); });
-                    } }, '🔀 다른 통화예요 → 발신으로') : null),
+                        var cur = x.phone ? mfPhone(x.phone) : x.n4 ? '끝 ' + x.n4 : '';
+                        var inp = window.prompt('이 요약이 ' + (cur || '이 줄') + ' 통화 내용이 아닌가요?\n\n실제로 통화한 고객 번호를 적어 주세요 → 그 번호 줄로 옮겨요.' + (x.kind === 'rcv' ? '\n(번호를 모르면 비워 두고 [확인] → 발신 내역으로 옮겨요)' : ''), '');
+                        if (inp === null) return;
+                        var to = String(inp).replace(/\D/g, '');
+                        if (to && !/^0\d{8,10}$/.test(to)) { toast('번호가 맞지 않아요 (예: 010-1234-5678).'); return; }
+                        if (!to && x.kind !== 'rcv') { toast('발신 줄은 실제 번호를 적어 주세요.'); return; }
+                        var b = ev.currentTarget, bt = b.textContent; b.disabled = true; b.textContent = '옮기는 중…';
+                        ibCall('aiMove', to ? { ib: x.id, to: to } : { ib: x.id }).then(function (r) {
+                            if (!r || !r.ok) throw new Error(r && r.error === 'bad_action' ? '서버(Apps Script)를 새 버전으로 배포한 뒤에 쓸 수 있어요.' : (r && r.message) || '옮기지 못했어요.');
+                            delete x.ai; toast(to ? '요약을 ' + mfPhone(to) + ' 통화로 옮겼어요.' : '요약을 발신 내역으로 옮겼어요.'); ibLoad(true);
+                        }).catch(function (e) { b.disabled = false; b.textContent = bt; toast(e && e.message ? e.message : '옮기지 못했어요.'); });
+                    } }, '🔀 다른 통화예요') : null),
+                a.wn ? h('div', { class: 'ib-aiwarn' }, '⚠ ' + a.wn) : null,
                 a.s.length ? h('ul', {}, a.s.map(function (t) { return h('li', {}, t); })) : null,
-                a.pr.length ? h('div', { class: 'ib-aipr' }, '🤝 약속: ' + a.pr.map(aiPrText).join(' · ')) : a.nx ? h('div', { class: 'ib-aipr' }, '🤝 다음 연락: ' + a.nx) : null);
+                a.pr.length ? h('div', { class: 'ib-aipr' }, '🤝 약속: ' + a.pr.map(aiPrText).join(' · ')) : a.nx ? h('div', { class: 'ib-aipr' }, '🤝 다음 연락: ' + a.nx) : null,
+                meta ? h('div', { class: 'ib-aimeta' + (a.hw === 'time' ? ' warn' : '') }, meta) : null);
         }
         function aiMobSheet() { return cl.data.sheets.filter(function (s) { return /모바일/.test(s.name || ''); }).sort(function (a, b) { return b.o - a.o; })[0] || null; }
         function aiFam(s, kind) { var mob = /모바일/.test(s.name || ''); return kind === 'mob' ? mob : !mob; }   // 모바일 상담은 모바일 시트에서만 · 유선·렌탈은 달 시트에서만
