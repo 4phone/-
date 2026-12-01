@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bC8BaDqHEFiY+Qg7EWrY1bM4S6jzyCmim3ZHEw2UfWs='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j5NbqJ9UJCDPZVVsNTd55K/Xr9kGGsEV1xq4CwnoJ5c='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -1125,6 +1125,15 @@
         .gll-off { position: fixed; left: -100000px; top: 0; background: #fff; }
         .kc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; padding: 9px 14px; background: #FFFBEA; border: 1px solid #EED98A; border-radius: 12px; font-size: 13px; color: #5B4A0C; }
         .kc-line b { color: #3D3206; }
+        .gla-line { background: #EEF7EE; border-color: #B9DDB9; }
+        .gla-line.warn { background: #FFF1EC; border-color: #F2B8A6; }
+        .gla-line .gla-warn { color: #B3261E; }
+        dialog.gla-dlg { width: min(760px, 96vw); }
+        .gla-dlg details { margin: 8px 0; } .gla-dlg summary { font-weight: 800; cursor: pointer; } .gla-dlg ul { margin: 6px 0 0; padding-left: 1.3em; font-size: 14px; }
+        .gla-rev { display: grid; gap: 10px; margin-top: 8px; }
+        .gla-it { border: 1px solid #F2C9BC; background: #FFF8F5; border-radius: 10px; padding: 10px 12px; }
+        .gla-msg { font-size: 14px; color: #6B3A2C; margin: 4px 0 8px; overflow-wrap: anywhere; }
+        .gla-acts { display: flex; flex-wrap: wrap; gap: 6px; }
         .kc-body .kc-h { font-size: 14px; margin: 14px 0 6px; }
         .kc-ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; max-height: 260px; overflow: auto; }
         .gll-f.gll-hi { background: #FFF7DA; border: 1.5px solid #E2B93B; border-style: solid; }
@@ -2461,7 +2470,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-01.9';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-01.10';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -8691,7 +8700,8 @@
             stamp(ex || rec);
             state.regYm = rec.date.slice(0, 7);
             commit();
-            glQueueReg(ex || rec, null, !!ex);   // 사거리가입고객리스트에도 한 줄 (암호화해서) · 같은 확인서를 다시 저장한 경우만 그 고객 줄을 고침
+            glQueueReg(ex || rec, null, !!ex);
+            if (isBoss()) glaSoon(240000);   // 12-01.10: 4분 뒤 고객리스트에 제대로 들어갔는지 자동 점검   // 사거리가입고객리스트에도 한 줄 (암호화해서) · 같은 확인서를 다시 저장한 경우만 그 고객 줄을 고침
             return true;
         }
         function regLine(r0, n) {   // 장부 엑셀에 붙여넣을 한 줄 (칸 사이는 Tab · C열부터)
@@ -18068,6 +18078,7 @@
             }).then(function () {
                 if (mine !== gl) return;
                 if (gl.inbox > 0) glInboxPull();
+                if (isBoss() && !gla.at && !gla.t) glaSoon(20000);   // 12-01.10: 처음 받으면 20초 뒤 자동 점검
                 if (state.view === 'gl' || state.view === 'daily') render();
             }).catch(function (e) {
                 if (mine !== gl) return;
@@ -19591,6 +19602,158 @@
             if (bm >= GLL_JEON && !multi && kind.indexOf('전략') < 0 && kind.indexOf('동판') < 0) return '전략';   // 11-25.11: 같은 날 같은 고객 2건 이상이면 (전략) 안 붙임
             return '';
         }
+        /* ---------- 🩺 가입 → 가입고객리스트 자동 점검 (12-01.10 · 대표 기기에서만) ----------
+           가입 장부(가입 확인서 저장)와 그 달 가입고객리스트 장부를 줄마다 맞춰 보고
+           ① 빠진 고객 줄 → 자동으로 장부에 넣음 (받은 편지함을 먼저 다 넣은 뒤 · 방금 저장한 건 3분 기다림 · 같은 이름 줄이 있으면 넣지 않고 확인 목록)
+           ② 액면단가가 빈 칸 → 한쪽에 있으면 다른 쪽 채움 · 둘 다 없으면 단가표로 계산 (유선 = 가입일 단가표 · 모바일 = 가입 2일 안에만)
+           ③ 액면단가가 서로 다름 → 유선은 가입일 단가표로 다시 계산해서 장부 값과 같으면 가입 장부를 고침 / 그 밖은 직접 고친 값일 수 있어서 '확인 필요'에 (버튼 하나로 맞춤)
+           장부에 직접 적은 값은 절대 자동으로 덮지 않아요. 점검은 10분마다 + 가입 저장 4분 뒤 + [지금 점검]. */
+        var gla = { busy: false, at: 0, res: null, t: 0 };
+        function glaIgn() { try { return JSON.parse(localStorage.getItem('sgGlaIgn') || '{}') || {}; } catch (e) { return {}; } }
+        function glaIgnSet(k) { try { var o = glaIgn(); o[k] = Date.now(); Object.keys(o).forEach(function (x) { if (Date.now() - o[x] > 90 * 86400000) delete o[x]; }); localStorage.setItem('sgGlaIgn', JSON.stringify(o)); } catch (e) { /* 이 화면에서만 */ } }
+        function glaNm(v) { return String(v == null ? '' : v).replace(/\s/g, ''); }
+        function glaPh(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
+        function glaFeeOf(v) { if (v == null || v === '') return ''; if (typeof v === 'string' && v.charAt(0) === '=') return 'f'; var n = +String(v).replace(/[^\d.-]/g, ''); return isFinite(n) && String(v).replace(/[^\d]/g, '') ? n : ''; }   // '' 빈칸 · 'f' 수식 · 숫자
+        function glaCalc(r) {   // 단가표로 다시 계산 (가입 장부 값은 건드리지 않음) → 금액 또는 0
+            try { var rec = JSON.parse(JSON.stringify(r)); delete rec.fee; delete rec.adj; delete rec.fa; var a = regFeeAuto({}, rec); return a && a.fee ? { fee: +a.fee, adj: +(a.adj || 0) || 0, src: a.src || '' } : null; } catch (e) { return null; }
+        }
+        function glaSheetOf(ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7); return glIdxList().filter(function (s) { var q = /장부/.test(s.name) && glYm(s.name); return q && q.y === y && q.m === m; })[0] || null; }
+        function glaWaitInbox() {   // 받은 편지함(가입 확인서에서 온 줄)을 먼저 다 넣음 → 남은 게 없으면 true
+            return glCall('glMeta', {}).then(function (m) {
+                gl.meta = m.revs || gl.meta || {}; gl.inbox = m.inbox || 0;
+                if (!gl.inbox) return true;
+                glInboxPull();
+                return new Promise(function (res) { var n = 0; (function w() { if (!gl.inboxBusy || ++n > 60) res(); else setTimeout(w, 500); })(); })
+                    .then(function () { return glCall('glMeta', {}); }).then(function (m2) { gl.meta = m2.revs || gl.meta; gl.inbox = m2.inbox || 0; return !gl.inbox; });
+            });
+        }
+        function glAudit(manual) {
+            if (gla.busy || !authed || !db || !driveOn() || !isBoss() || !glCan()) return Promise.resolve(null);
+            if (!gl.idx) { if (!gl.busy) glLoad(false); if (manual) toast('가입고객리스트를 받는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return Promise.resolve(null); }
+            if (glDirty() || gl.inboxBusy) { if (manual) toast('가입고객리스트를 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return Promise.resolve(null); }
+            gla.busy = true; if (state.view === 'gl') glaPaint();
+            var now = new Date(), from = ymd(new Date(now.getFullYear(), now.getMonth() - 1, 1)), res = { at: Date.now(), n: 0, ok: 0, add: [], fix: [], rev: [], wait: 0, nosheet: [] };
+            var regs = (db.regs || []).filter(function (r) { return r && !r.cx && r.name && isYmd(r.date) && r.date >= from && r.date <= ymd(now); });
+            var regTouched = false;
+            return glaWaitInbox().then(function (clean) {
+                var byYm = {}; regs.forEach(function (r) { (byYm[r.date.slice(0, 7)] = byYm[r.date.slice(0, 7)] || []).push(r); });
+                var jobs = Object.keys(byYm).sort().map(function (ym) {
+                    var sh = glaSheetOf(ym);
+                    if (!sh) { res.nosheet.push(ym); return Promise.resolve(); }
+                    return glOpenSheet(sh.id, false).then(function () {
+                        var E = gl.sh[sh.id]; if (!E || !E.S || E.edits.size || E.saving) return;
+                        var S = E.S, H = glHead(S); if (!H || !H.kind) return;
+                        var lab = gllLabOf(S), nc = lab['고객명'], pc = lab['번호'], plc = lab['요금제'], mc = lab['모델'], fc = lab['액면단가'], ac = lab['부가추가&차감']; if (!nc) return;
+                        var rowsByKey = {}, x;
+                        for (x = H.r + 1; x <= S.nr; x++) {
+                            var w = S.cv[x] || {}, kd = String(w[H.kind] == null ? '' : w[H.kind]).trim(), nm = glaNm(w[nc]);
+                            if (!kd || !nm || glIsCancel(kd) || (H.no && String(w[H.no] || '').trim().toLowerCase() === 'ex')) continue;
+                            var grp = /^모바일/.test(kd) ? 'm' : /^(유선|렌탈)/.test(kd) ? 'w' : ''; if (!grp) continue;
+                            (rowsByKey[nm + '|' + grp] = rowsByKey[nm + '|' + grp] || []).push(x);
+                        }
+                        var used = {}, touched = [], ign = glaIgn();
+                        byYm[ym].forEach(function (r) {
+                            res.n++;
+                            if (Date.now() - (r.u || 0) < 180000) { res.wait++; return; }   // 방금 저장한 건: 받은 편지함으로 가는 중일 수 있어서 다음 점검에
+                            var key = glaNm(r.name) + '|' + (r.kind === 'wired' ? 'w' : 'm'), cand = (rowsByKey[key] || []).filter(function (q) { return !used[q]; });
+                            var ph = glaPh(r.phone), withPh = cand.filter(function (q) { var p0 = pc ? glaPh((S.cv[q] || {})[pc]) : ''; return !ph || !p0 || p0 === ph; });
+                            var pick = withPh.filter(function (q) { var w0 = S.cv[q] || {}; return (!plc || !r.plan || String(w0[plc] || '') === String(r.plan)) && (!mc || !r.model || r.kind === 'wired' || String(w0[mc] || '') === String(r.model)); })[0] || withPh[0] || 0;
+                            var who = r.name + ' (' + mdText(r.date) + ' · ' + regKindText(r) + (r.plan ? ' · ' + String(r.plan).slice(0, 20) : '') + ')';
+                            if (!pick) {
+                                if (cand.length) { if (!ign['ph|' + r.id]) res.rev.push({ t: 'ph', r: r, who: who, msg: '고객리스트에 같은 이름 줄은 있는데 번호가 달라요 (' + (pc ? String((S.cv[cand[0]] || {})[pc] || '번호 없음') : '') + ' ↔ ' + (r.phone || '번호 없음') + ')', sid: sh.id }); return; }
+                                if (!clean) { res.wait++; return; }   // 받은 편지함이 다 안 비었으면 넣지 않음 (두 번 들어가지 않게)
+                                var body = { v: 1, ym: regYmName(r.date), day: parseYmd(r.date).getDate(), reg: {} };
+                                REG_FIELDS.concat(['kind']).forEach(function (f) { if (r[f]) body.reg[f] = String(r[f]).slice(0, 300); });
+                                var t = glPutReg(E, body);
+                                if (t > 0) { used[t] = 1; touched.push(t); res.add.push(who); } else res.rev.push({ t: 'add', r: r, who: who, msg: '고객리스트에 빈 줄이 없어서 넣지 못했어요', sid: sh.id });
+                                return;
+                            }
+                            used[pick] = 1; res.ok++;
+                            if (!fc) return;
+                            var row = S.cv[pick] || (S.cv[pick] = {}), L = glaFeeOf(row[fc]), R = +String(r.fee || '').replace(/[^\d-]/g, '') || 0;
+                            if (L === 'f') return;   // 수식 칸은 그대로
+                            var setL = function (v, adj) { row[fc] = v; E.edits.set(pick + ',' + fc, v); if (ac && adj && glaFeeOf(row[ac]) === '') { row[ac] = adj; E.edits.set(pick + ',' + ac, adj); } touched.push(pick); };
+                            var setR = function (v, fa, adj) { r.fee = String(v); if (adj && !r.adj) r.adj = String(adj); r.fa = String(fa).slice(0, 200); stamp(r); regTouched = true; };
+                            var recent = Date.now() - parseYmd(r.date).getTime() < 3 * 86400000;
+                            if (L === '' && R) { setL(R, +String(r.adj || '').replace(/[^\d-]/g, '') || 0); res.fix.push(who + ' — 고객리스트 액면단가 빈칸 → ' + won(R)); return; }
+                            if (L === '' && !R) {
+                                var c0 = (r.kind === 'wired' || recent) ? glaCalc(r) : null;
+                                if (c0) { setR(c0.fee, '단가표 자동(점검): ' + c0.src, c0.adj); setL(c0.fee, c0.adj); res.fix.push(who + ' — 액면단가가 비어 있어서 단가표로 ' + won(c0.fee)); }
+                                else if (!ign['none|' + r.id]) { var wy = regFeeWhyOf(r); res.rev.push({ t: 'none', r: r, who: who, msg: '액면단가가 양쪽 다 비어 있어요' + (wy && wy.t ? ' — ' + wy.t : ''), sid: sh.id, row: pick }); }
+                                return;
+                            }
+                            if (L !== '' && !R) { setR(L, '가입고객리스트 값 (자동 점검)'); res.fix.push(who + ' — 가입 장부 액면단가 빈칸 → 고객리스트 값 ' + won(L)); return; }
+                            if (Math.round(L) === Math.round(R)) return;
+                            if (r.kind === 'wired' && /^단가표 자동/.test(r.fa || '')) {
+                                var c1 = glaCalc(r);
+                                if (c1 && Math.round(c1.fee) === Math.round(L)) { setR(L, '단가표 자동(점검 · 가입일 단가표로 다시 계산): ' + c1.src); res.fix.push(who + ' — 가입 장부 ' + won(R) + ' → ' + won(L) + ' (가입일 단가표 기준)'); return; }
+                            }
+                            var ik = 'diff|' + r.id + '|' + L + '|' + R; if (ign[ik]) return;
+                            var c2 = (r.kind === 'wired' || recent) ? glaCalc(r) : null;
+                            res.rev.push({ t: 'diff', r: r, who: who, L: L, R: R, C: c2 ? c2.fee : null, msg: '액면단가가 달라요 · 고객리스트 ' + won(L) + ' ↔ 가입 장부 ' + won(R) + (c2 ? ' · 단가표 계산 ' + won(c2.fee) : ''), sid: sh.id, row: pick, ik: ik });
+                        });
+                        if (touched.length) { E.dom = {}; E.calc = null; var rch = glRowRules(E, touched); if (rch.length) glSet(E, rch, true); glQueue(E); }
+                    }, function () { /* 이 달 장부를 못 받음 — 다음 점검에 */ });
+                });
+                return Promise.all(jobs);
+            }).then(function () {
+                if (regTouched) commit();
+                gla.busy = false; gla.at = Date.now(); gla.res = res;
+                var nFix = res.add.length + res.fix.length;
+                if (nFix) toast('🩺 가입고객리스트 자동 점검: ' + (res.add.length ? '빠진 줄 ' + res.add.length + '건 넣음' : '') + (res.add.length && res.fix.length ? ' · ' : '') + (res.fix.length ? '단가 ' + res.fix.length + '건 맞춤' : '') + (res.rev.length ? ' · 확인 필요 ' + res.rev.length + '건' : ''));
+                else if (manual) toast(res.rev.length ? '🩺 점검 끝 — 확인 필요 ' + res.rev.length + '건이 있어요.' : '🩺 점검 끝 — 가입 ' + res.n + '건 모두 고객리스트와 같아요.');
+                if (state.view === 'gl') render();
+                return res;
+            }, function (e) { gla.busy = false; if (manual) toast('점검하지 못했어요. ' + driveErrText(e)); if (state.view === 'gl') render(); return null; });
+        }
+        function glaSoon(ms) { clearTimeout(gla.t); gla.t = setTimeout(function () { glAudit(false); }, ms); }
+        setInterval(function () { try { if (authed && db && isBoss() && driveOn() && gl.idx && !document.hidden && Date.now() - gla.at > 600000) glAudit(false); } catch (e) { /* 무시 */ } }, 60000);   // 10분마다
+        function glaPaint() { var el = document.querySelector('[data-fk="gla-line"]'); if (el && el.parentNode) { var nw = glaLine(); if (nw) el.parentNode.replaceChild(nw, el); } }
+        function glaLine() {   // 가입고객리스트 위 한 줄 (대표만)
+            if (!isBoss()) return null;
+            var R = gla.res, t = gla.busy ? '점검 중...' : !R ? '아직 점검 전이에요 (10분마다 자동)' : new Date(R.at).toTimeString().slice(0, 5) + ' · 가입 ' + R.n + '건 중 ' + (R.ok + R.add.length) + '건 확인' + (R.add.length ? ' · 빠진 줄 ' + R.add.length + '건 넣음' : '') + (R.fix.length ? ' · 단가 ' + R.fix.length + '건 맞춤' : '') + (R.wait ? ' · 방금 들어온 ' + R.wait + '건은 다음 점검' : '');
+            var nr = R ? R.rev.length : 0;
+            return h('div', { class: 'kc-line gla-line' + (nr ? ' warn' : ''), 'data-fk': 'gla-line' }, h('span', {}, '🩺 가입 → 고객리스트 자동 점검 (단가·빠진 줄): '), h('b', {}, t), nr ? h('b', { class: 'gla-warn' }, ' · ⚠ 확인 필요 ' + nr + '건') : null,
+                h('button', { type: 'button', class: 'btn btn-sm' + (nr ? ' btn-primary' : ''), 'data-act': 'gla-open', disabled: !R, onclick: glaOpen }, '자세히'),
+                h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'gla-now', disabled: gla.busy, onclick: function () { glAudit(true); glaPaint(); } }, '지금 점검'));
+        }
+        function glaFixL(it, v) {   // 확인 필요 → 고객리스트 칸을 v로
+            var E = gl.sh[it.sid]; if (!E || !E.S || !it.row) { toast('장부를 다시 받은 뒤 해 주세요.'); return false; }
+            var lab = gllLabOf(E.S), fc = lab['액면단가']; if (!fc) return false;
+            glSet(E, [[it.row, fc, v]]); var rch = glRowRules(E, [it.row]); if (rch.length) glSet(E, rch, true); glQueue(E); return true;
+        }
+        function glaOpen() {
+            var R = gla.res; if (!R) return;
+            var dlg = document.getElementById('dlg'); dlg.textContent = ''; dlg.className = 'gla-dlg';
+            var li = function (t) { return h('li', {}, t); }, body = h('div', { class: 'dlg-body' });
+            body.appendChild(h('p', {}, new Date(R.at).toLocaleString('ko-KR') + ' 점검 · 지난달~이번 달 가입 ' + R.n + '건 (취소 제외)'));
+            if (R.add.length) body.appendChild(h('details', { open: true }, h('summary', {}, '✅ 빠져 있어서 자동으로 넣은 줄 (' + R.add.length + ')'), h('ul', {}, R.add.map(li))));
+            if (R.fix.length) body.appendChild(h('details', { open: true }, h('summary', {}, '✅ 자동으로 맞춘 단가 (' + R.fix.length + ')'), h('ul', {}, R.fix.map(li))));
+            if (R.nosheet.length) body.appendChild(h('p', { class: 'ib-help' }, '장부가 없는 달: ' + R.nosheet.join(', ') + ' — [+ 새 달 장부]를 만들면 다음 점검 때 들어가요.'));
+            if (R.rev.length) {
+                body.appendChild(h('h3', {}, '⚠ 확인 필요 (' + R.rev.length + ') — 직접 고친 값일 수 있어서 자동으로 바꾸지 않았어요'));
+                body.appendChild(h('div', { class: 'gla-rev' }, R.rev.map(function (it, i) {
+                    var acts = [], done = function (msg) { R.rev.splice(R.rev.indexOf(it), 1); closeDlg(); glaOpen(); toast(msg); if (state.view === 'gl') render(); };
+                    if (it.t === 'diff') {
+                        acts.push(h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'data-act': 'gla-to-l', onclick: function () { it.r.fee = String(it.L); it.r.fa = '가입고객리스트 값 (점검에서 맞춤)'; stamp(it.r); commit(); done('가입 장부를 고객리스트 값 ' + won(it.L) + '으로 맞췄어요.'); } }, '고객리스트 값 ' + won(it.L) + '으로 맞추기'));
+                        acts.push(h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'gla-to-r', onclick: function () { if (glaFixL(it, it.R)) done('고객리스트를 가입 장부 값 ' + won(it.R) + '으로 맞췄어요.'); } }, '가입 장부 값 ' + won(it.R) + '으로 맞추기'));
+                        if (it.C && it.C !== it.L && it.C !== it.R) acts.push(h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'gla-to-c', onclick: function () { it.r.fee = String(it.C); it.r.fa = '단가표 자동(점검에서 맞춤)'; stamp(it.r); commit(); if (glaFixL(it, it.C)) done('양쪽을 단가표 계산 ' + won(it.C) + '으로 맞췄어요.'); } }, '양쪽 다 단가표 ' + won(it.C) + '으로'));
+                        acts.push(h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'gla-ign', onclick: function () { glaIgnSet(it.ik); done('이 차이는 그대로 둘게요 (다음 점검에서 안 보여요).'); } }, '그대로 두기'));
+                    } else if (it.t === 'ph') {
+                        acts.push(h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'gla-add', onclick: function () { var E = gl.sh[it.sid]; if (!E || !E.S) return; var body2 = { v: 1, ym: regYmName(it.r.date), day: parseYmd(it.r.date).getDate(), reg: {} }; REG_FIELDS.concat(['kind']).forEach(function (f) { if (it.r[f]) body2.reg[f] = String(it.r[f]).slice(0, 300); }); var t = glPutReg(E, body2); if (t > 0) { E.dom = {}; E.calc = null; var rch = glRowRules(E, [t]); if (rch.length) glSet(E, rch, true); glQueue(E); done('고객리스트에 새 줄로 넣었어요 (' + t + '번째 줄).'); } else toast('빈 줄이 없어서 넣지 못했어요.'); } }, '다른 고객이에요 — 새 줄로 넣기'));
+                        acts.push(h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'gla-ign', onclick: function () { glaIgnSet('ph|' + it.r.id); done('같은 고객으로 볼게요 (다음 점검에서 안 보여요).'); } }, '같은 고객이에요 (그대로)'));
+                    } else if (it.t === 'none') {
+                        acts.push(h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'gla-ign', onclick: function () { glaIgnSet('none|' + it.r.id); done('다음 점검에서 안 보여요. 가입 장부에서 액면단가를 직접 적어 주세요.'); } }, '직접 적을게요 (숨기기)'));
+                    }
+                    return h('div', { class: 'gla-it' }, h('b', {}, (i + 1) + '. ' + it.who), h('div', { class: 'gla-msg' }, it.msg), h('div', { class: 'gla-acts' }, acts));
+                })));
+            } else body.appendChild(h('p', {}, '확인할 것이 없어요. 👍'));
+            body.appendChild(h('p', { class: 'ib-help' }, '자동 점검은 10분마다(대표 기기) · 가입 확인서 저장 4분 뒤에 해요. 장부에 직접 적은 금액은 자동으로 덮지 않아요.'));
+            dlg.appendChild(h('div', { class: 'dlg-head' }, '🩺 가입 → 가입고객리스트 자동 점검'));
+            dlg.appendChild(body);
+            dlg.appendChild(h('div', { class: 'dlg-foot' }, h('button', { type: 'button', class: 'btn', onclick: closeDlg }, '닫기')));
+            showDlg(dlg);
+        }
         function regGlBm(r) {   // 11-19.8: 가입 장부 줄 → 받아 둔 그 달 가입고객리스트의 같은 고객 줄 운영비포함총매출 (못 찾으면 null)
             if (!r || !r.date || !r.name || !gl || !gl.sh) return null;
             var d = parseYmd(r.date), y = d.getFullYear(), m = d.getMonth() + 1;
@@ -20802,7 +20965,7 @@
                 status);
             var body = gl.view === 'book' ? gllBook(E) : gllRegionView(E, gl.view === 'all' ? R.all : R[gl.view], gl.view === 'all' ? '' : { dash: '실적장표', flyer: '전단배포', side: '전단부업' }[gl.view]);
             if (gl.flash) setTimeout(function () { gl.flash = 0; }, 0);
-            return h('div', { class: 'gl-page gll' }, head, note, gl.inbox ? h('p', { class: 'gl-inbox' }, '가입 확인서에서 들어온 ' + gl.inbox + '줄을 장부에 넣는 중이에요...') : null, kcLine(), tabs, vbar, body);
+            return h('div', { class: 'gl-page gll' }, head, note, gl.inbox ? h('p', { class: 'gl-inbox' }, '가입 확인서에서 들어온 ' + gl.inbox + '줄을 장부에 넣는 중이에요...') : null, kcLine(), glaLine(), tabs, vbar, body);
         }
         function glAfterRender() {   // 화면을 다시 그린 뒤: 표 스크롤 위치·선택 칸 · 탭 위치 · 가로 이동바
             if (state.view !== 'gl') return;
