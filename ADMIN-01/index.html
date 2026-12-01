@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MMS/wzP9ltqSN0xLOejtV0bsBf8sDglf+5bNtD0GvUg='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MzxVhe3/xr5QhZSH0jviwaQAABX66f+blStMZzety/Q='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -366,6 +366,11 @@
         .tlog-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: #FFF4E5; border: 1.5px solid #F0B45A; color: #7A4300; font-size: 14px; font-weight: 700; }
         .tlog-dlg { width: min(680px, calc(100vw - 24px)); }
         .ib-miss { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #FDECEC; color: #A61F1F; font-size: 12.5px; font-weight: 800; }   /* 11-20.5 */
+        dialog.rec-dlg { width: min(820px, 96vw); }
+        .rec-hints p { margin: 0 0 6px; padding: 8px 10px; border-radius: 8px; background: #FFF6E5; font-size: 14px; line-height: 1.5; }
+        .rec-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 10px; }
+        .rec-tbl th, .rec-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #EEE; vertical-align: top; overflow-wrap: anywhere; }
+        .rec-tbl tr.rec-err td, .rec-tbl tr.rec-fail td { color: #B3261E; } .rec-tbl tr.rec-dup td, .rec-tbl tr.rec-old td { color: #8A5A00; }
         .ai-rec { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; color: #8A6418; } .ai-rec.on { color: #1F6B2A; }   /* 11-20.4 */
         .ai-setup { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #FAFBF6; } .ai-setup h4 { margin: 4px 0 6px; font-size: 14.5px; } .ai-steps { margin: 6px 0 10px; padding-left: 20px; display: grid; gap: 5px; font-size: 13.5px; line-height: 1.5; } .ai-setup .ai-url { display: block; white-space: pre-wrap; word-break: break-all; }
         .vs-kw { color: #1F4FA0; font-weight: 800; }   /* 11-20.3 검색어 */
@@ -2477,7 +2482,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-01.13';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-01.14';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -10205,7 +10210,7 @@
             ai.recRun = true; if (btn) { btn.disabled = true; btn.textContent = '확인하는 중… (최대 5분)'; }
             ibCall('recNow', {}, 330000).then(function (r) {
                 ai.recRun = false; ai.rec = r.rec || ai.rec; ai.recAt = Date.now();
-                var L = ai.rec && ai.rec.last; toast(L && L.done ? '📁 새 녹음 ' + L.done + '건을 요약했어요.' : L && L.msg ? '📁 ' + L.msg : '📁 새 녹음이 없어요.');
+                var L = ai.rec && ai.rec.last; toast(L && L.done ? '📁 새 녹음 ' + L.done + '건을 요약했어요.' + (L.dup || L.old ? ' (중복 ' + (L.dup || 0) + ' · 예전 녹음 ' + (L.old || 0) + ')' : '') : L && L.msg ? '📁 ' + L.msg : '📁 새 녹음이 없어요' + (ai.rec && ai.rec.waiting ? ' (폴더 대기 ' + ai.rec.waiting + '건)' : ' — 폴더에 올라온 녹음이 없어요. [🩺 녹음 점검]에서 휴대폰별로 확인해 보세요.'));
                 ai.rev = -1; try { aiLoad(); } catch (e) { /* 무시 */ } ib.busy = false; ibLoad(false); ibPaint();
             }, function (e) { ai.recRun = false; toast(e && e.code === 'bad_action' ? 'Apps Script를 새 버전(1120-3)으로 배포해야 해요.' : driveErrText(e)); ibPaint(); });
         }
@@ -10219,7 +10224,43 @@
             else txt = (R.on ? '📁 자동 올리기 켜짐 · 1분마다' : '📁 자동 올리기 꺼짐') + (L && L.t ? ' · 마지막 확인 ' + actHm(L.t) : '') + (R.waiting ? ' · 폴더 대기 ' + R.waiting + '건' : '') + (!R.key ? ' · ⚠ Gemini 키 없음' : '');
             return h('span', { class: 'ai-rec' + (R && R.on && R.key ? ' on' : ''), 'data-fk': 'ai-rec' }, txt,
                 R && R.folder ? h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'ai-rec-now', disabled: ai.recRun ? true : null, onclick: function () { aiRecNow(this); } }, ai.recRun ? '확인하는 중…' : '지금 확인') : null,
+                h('button', { type: 'button', class: 'btn btn-sm' + (R && R.last && (R.last.err || R.last.fail) ? ' btn-primary' : ''), 'data-act': 'rec-diag', onclick: recDiagOpen }, '🩺 녹음 점검'),
                 h('button', { type: 'button', class: 'btn btn-sm', onclick: aiKeyOpen2 }, '⚙ 설정·방법'));
+        }
+        function recDiagOpen() {   // 📁 녹음이 왜 안 올라오는지 한눈에 (파일 이름·번호 없음)
+            var R = ai.rec, dlg = document.getElementById('dlg'); dlg.textContent = ''; dlg.className = 'rec-dlg';
+            var tm = function (t) { if (!t) return '-'; var d = new Date(t), td = ymd(new Date()) === ymd(d); return (td ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+            var ago = function (t) { if (!t) return ''; var m = Math.round((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; };
+            var RL = { done: '✅ 요약함', dup: '♻ 같은 녹음(중복)이라 건너뜀', old: '🗑 예전 녹음이라 건너뜀', skip: '♻ 이미 요약한 녹음', fail: '⚠ 요약 실패', err: '⛔ 처리 중 오류', retry: '⏳ AI 잠깐 안 됨 → 다시' };
+            var body = h('div', { class: 'dlg-body' });
+            if (!R) body.appendChild(h('p', {}, '상태를 받는 중이에요. 잠시 뒤 다시 열어 주세요.'));
+            else {
+                var L = R.last || {}, hints = [];
+                if (!R.v) hints.push('⚠ Apps Script가 예전 버전이라 폴더별 점검이 안 보여요 → drive-storage_1120-22.gs 배포가 필요해요.');
+                if (!R.on) hints.push('⛔ 자동 확인(1분마다)이 꺼져 있어요 → Apps Script에서 recSetup 실행.');
+                if (!R.key) hints.push('⛔ Gemini 키가 없어요 → 설정·방법에서 키 넣기.');
+                if (L.err) hints.push('⛔ 마지막 확인에서 처리 오류 ' + L.err + '건: ' + (L.em || ''));
+                var phones = (R.dirs || []).filter(function (d) { return d.name !== '(맨 위 폴더)'; });
+                var lastUp = 0; (R.log || []).forEach(function (x) { if (x.up > lastUp) lastUp = x.up; }); (R.dirs || []).forEach(function (d) { if (d.newest > lastUp) lastUp = d.newest; });
+                if (lastUp && Date.now() - lastUp > 2 * 3600000) hints.push('📵 업무폰에서 녹음이 ' + ago(lastUp) + '부터 안 올라오고 있어요 (서버는 1분마다 확인 중) → 업무폰 Autosync(DriveSync) 앱을 열어 [지금 동기화] · 로그인 · 폴더 연결 · 통화 자동 녹음 켜짐을 확인해 주세요.');
+                if (!lastUp && R.v) hints.push('📵 아직 기록에 올라온 녹음이 없어요 → 업무폰 Autosync 앱과 통화 자동 녹음을 확인해 주세요.');
+                var nOld = (R.log || []).filter(function (x) { return x.r === 'old'; }).length, nDup = (R.log || []).filter(function (x) { return x.r === 'dup'; }).length;
+                if (nOld >= 3) hints.push('🗑 최근 ' + nOld + '건을 "예전 녹음"으로 건너뛰었어요 — 업무폰 날짜·시간이 틀렸거나 예전 녹음을 한꺼번에 올린 경우예요.');
+                if (R.waiting) hints.push('⏳ 폴더에 ' + R.waiting + '건이 기다리고 있어요 (1~2분 안에 요약돼요 · 급하면 [지금 확인]).');
+                if (!hints.length) hints.push('✅ 서버 쪽은 정상이에요.');
+                body.appendChild(h('div', { class: 'rec-hints' }, hints.map(function (t) { return h('p', {}, t); })));
+                body.appendChild(h('p', { class: 'ib-help' }, '마지막 확인 ' + tm(L.t) + (L.full ? ' · 전체 확인 ' + tm(L.full) : '') + ' · 그때 결과: 요약 ' + (L.done || 0) + ' · 중복 ' + (L.dup || 0) + ' · 이미 함 ' + (L.skip || 0) + ' · 예전 녹음 ' + (L.old || 0) + ' · 실패 ' + (L.fail || 0) + ' · 올라오는 중 ' + (L.wait || 0) + ' · 다음으로 ' + (L.left || 0) + (R.v ? ' · 서버 ' + R.v : '')));
+                if (phones.length || (R.dirs || []).length) body.appendChild(h('table', { class: 'rec-tbl' }, h('thead', {}, h('tr', {}, h('th', {}, '휴대폰 폴더'), h('th', {}, '대기'), h('th', {}, '가장 최근 올라온 녹음'))),
+                    h('tbody', {}, (R.dirs || []).map(function (d) { return h('tr', {}, h('td', {}, d.name), h('td', {}, d.n + '건'), h('td', {}, d.newest ? tm(d.newest) + ' (' + ago(d.newest) + ')' : '없음 (요약 뒤 지워졌거나 안 올라옴)')); }))));
+                var lg = (R.log || []).slice().reverse();
+                body.appendChild(h('h4', {}, '최근 처리 기록 ' + lg.length + '건 (파일 이름·번호는 안 남겨요)'));
+                body.appendChild(lg.length ? h('table', { class: 'rec-tbl' }, h('thead', {}, h('tr', {}, h('th', {}, '처리'), h('th', {}, '휴대폰'), h('th', {}, '결과'), h('th', {}, '올라온 시각'))),
+                    h('tbody', {}, lg.map(function (x) { return h('tr', { class: 'rec-' + x.r }, h('td', {}, tm(x.t)), h('td', {}, x.ph || '맨 위'), h('td', {}, (RL[x.r] || x.r) + (x.m ? ' · ' + x.m : '') + (x.d ? ' · ' + Math.round(x.d) + '초' : '')), h('td', {}, tm(x.up))); }))) : h('p', {}, R.v ? '아직 기록이 없어요 (1120-22 배포 뒤부터 쌓여요).' : '서버가 예전 버전이라 기록이 없어요.'));
+            }
+            dlg.appendChild(h('div', { class: 'dlg-head' }, '📁 통화 녹음 점검'));
+            dlg.appendChild(body);
+            dlg.appendChild(h('div', { class: 'dlg-foot' }, h('button', { type: 'button', class: 'btn', 'data-act': 'rec-diag-re', onclick: function () { ai.recAt = 0; aiRecLoad(true); toast('다시 확인하고 있어요…'); setTimeout(function () { if (document.getElementById('dlg').open) { closeDlg(); recDiagOpen(); } }, 2500); } }, '새로고침'), h('button', { type: 'button', class: 'btn', onclick: closeDlg }, '닫기')));
+            showDlg(dlg);
         }
         function aiSetupBox() {   // AI 통화 요약 설정 창 안: 자동화 순서 (대표용)
             var R = ai.rec, url = R && R.url ? R.url : '';
