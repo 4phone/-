@@ -1425,6 +1425,18 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
         .sga-s-foot .sga-apply[disabled] { background: #E8EEED; color: #7A8F91; cursor: default; }
         .sga-all { min-height: 42px; border-radius: 12px; border: 1.5px solid #134047; background: #FFFFFF; color: #134047; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; }
         .sga-s-note { margin: 0; font-size: 11.5px; color: #7A8F91; text-align: center; }
+        /* 담은 상품 총 금액 (12-01): 담을 때마다 바로 크게 */
+        .sga-total { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #0E343B; color: #FFFFFF; }
+        .sga-total-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 13px; font-weight: 700; color: #CFE3DF; }
+        .sga-total-l small { font-size: 11.5px; font-weight: 600; color: #9DB9B4; }
+        .sga-total-v { flex: none; font-size: 22px; font-weight: 900; color: #F3DFA8; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .sga-total-v span { font-size: 13px; font-weight: 700; color: #CFE3DF; margin-right: 3px; }
+        .sga-total-l > span { word-break: keep-all; }
+        @media (max-width: 360px) { .sga-total { padding: 9px 11px; } .sga-total-l { font-size: 12px; } .sga-total-v { font-size: 19px; } }
+        .sga-total.bump .sga-total-v { animation: sgaBump .45s ease-out; }
+        @keyframes sgaBump { 0% { transform: scale(1); } 40% { transform: scale(1.12); color: #FFFFFF; } 100% { transform: scale(1); } }
+        @media (prefers-reduced-motion: reduce) { .sga-total.bump .sga-total-v { animation: none; } }
+        .sga-setbar b em { font-style: normal; color: #B07A12; margin-left: 4px; }
         .sga-sum { display: grid; gap: 2px; padding: 8px 12px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E3E8E6; }
         .sga-sum p.sga-ex { padding: 0; color: #0E2A30; font-size: 13.5px; }
         .sga-setbar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 16px 0; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #E2C27A; background: #FFF8E6; color: #0E343B; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; text-align: left; }
@@ -5754,6 +5766,12 @@ if (typeof module !== 'undefined') module.exports = SGAI;
             gift: '', co: b.co || '', note: 'AI 추천 세트 · ' + (SET && SET.title ? SET.title : '') + ' · ' + S.slot.name + ' · 최저 조건 기준' };
     }
     function setTitle(s) { return s.kinds && s.kinds.length ? '고르신 가전 ' + s.kinds.length + '가지' : A.HH_NAME[s.hh] || '우리 집'; }
+    var lastTot = -1;
+    function cartTotal(a) {        /* 담은 상품 전체 월 금액 (세트 밖에서 담은 것도 포함 · 12-01) */
+        var sum = 0, unknown = 0;
+        (a || []).forEach(function (it) { var f = Number(it.fee); if (f > 0) sum += f * (Number(it.qty) > 1 ? Number(it.qty) : 1); else unknown++; });
+        return { sum: sum, unknown: unknown };
+    }
     function setSum(a) {
         var sum = 0, n = 0, done = 0;
         (SET ? SET.slots : []).forEach(function (S) { var d = slotDone(S, a); if (d) { done++; sum += d.it.fee || 0; n++; } else if (!S.skip) { sum += S.list[S.i].low || 0; n++; } });
@@ -5812,7 +5830,7 @@ if (typeof module !== 'undefined') module.exports = SGAI;
         if (!setbar) return;
         setbar.hidden = !SET; if (!SET) return;
         var T = setSum(a); setbar.textContent = '';
-        setbar.appendChild(h('span', {}, '🧺 ' + SET.title + ' 추천 세트')); setbar.appendChild(h('b', {}, '담음 ' + T.done + '/' + SET.slots.length + ' ›'));
+        setbar.appendChild(h('span', {}, '🧺 ' + SET.title + ' 추천 세트')); var CTb = cartTotal(a); setbar.appendChild(h('b', {}, '담음 ' + T.done + '/' + SET.slots.length, CTb.sum ? h('em', {}, '월 ' + won(CTb.sum)) : null, ' ›'));
     }
     function renderSide() {
         var a = cartList(); paintBar(a);
@@ -5831,8 +5849,13 @@ if (typeof module !== 'undefined') module.exports = SGAI;
         SET.slots.forEach(function (S, i) { listEl.appendChild(slotEl(S, i, a)); });
         if (T.done === L) listEl.insertBefore(h('div', { class: 'sga-s-done', role: 'status' }, '🎉 ' + L + '가지를 모두 담았어요! 아래 [담은 상품 보고 신청]에서 한 번에 상담 신청하세요.'), listEl.firstChild);
         side.appendChild(listEl);
-        var left = SET.slots.filter(function (S) { return !S.skip && !slotDone(S, a); }).length, cn = a.length;
+        var left = SET.slots.filter(function (S) { return !S.skip && !slotDone(S, a); }).length, cn = a.length, CT = cartTotal(a);
+        var tot = cn ? h('div', { class: 'sga-total' + (CT.sum !== lastTot && lastTot >= 0 ? ' bump' : ''), role: 'status', 'aria-live': 'polite' },
+            h('div', { class: 'sga-total-l' }, h('span', {}, '담은 상품 ' + cn + '개 · 월 합계'), CT.unknown ? h('small', {}, '금액 안내 전 ' + CT.unknown + '개는 상담 때 더해져요') : null),
+            h('div', { class: 'sga-total-v' }, h('span', {}, '월'), won(CT.sum))) : null;
+        lastTot = cn ? CT.sum : -1;
         side.appendChild(h('div', { class: 'sga-s-foot' },
+            tot,
             left ? h('button', { type: 'button', class: 'sga-all', onclick: putAll }, '추천 그대로 남은 ' + left + '개 모두 담기') : null,
             h('button', { type: 'button', class: 'sga-apply', disabled: cn ? null : true, onclick: openCart }, cn ? '🛒 담은 상품 ' + cn + '개 보고 한 번에 신청' : '담은 상품이 아직 없어요'),
             h('p', { class: 'sga-s-note', text: '월 요금은 렌탈사·약정 중 가장 낮은 조건 기준이에요 · 상담 때 확정돼요' })));
