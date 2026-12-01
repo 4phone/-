@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iC2kBwm5y+S/OswWD/zkdxo+3z44dmcBW/aWDI5uGpg='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MMS/wzP9ltqSN0xLOejtV0bsBf8sDglf+5bNtD0GvUg='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2477,7 +2477,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-01.12';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-01.13';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -2691,7 +2691,7 @@
             });
             list(d.dms, 600).forEach(function (x) {   // 전달하기: 대표 → 직원 (직원이 [확인했어요] 누르면 ack 시각)
                 if (!x || !str(x.id, 40) || !str(x.to, 40)) return;
-                out.dms.push({ id: str(x.id, 40), to: str(x.to, 40), fr: str(x.fr, 40), t: str(x.t, 1000), ref: str(x.ref, 300), at: num(x.at), ack: num(x.ack), rcv: num(x.rcv), rv: str(x.rv, 20), q: num(x.q) ? 1 : 0, qa: num(x.qa) ? 1 : 0, u: num(x.u), b: num(x.b) });
+                out.dms.push({ id: str(x.id, 40), to: str(x.to, 40), fr: str(x.fr, 40), t: str(x.t, 1000), ref: str(x.ref, 300), at: num(x.at), ack: num(x.ack), rcv: num(x.rcv), rv: str(x.rv, 20), q: num(x.q) ? 1 : 0, qa: num(x.qa) ? 1 : 0, w: num(x.w) ? 1 : 0, u: num(x.u), b: num(x.b) });
             });
             list(d.mgs, 2000).forEach(function (x) {   // 한 달 주요 업무 (달마다 · 팀 모두 보기)
                 if (!x || !str(x.id, 40) || !str(x.t, 120).trim() || !/^\d{4}-\d{2}$/.test(str(x.ym, 7))) return;
@@ -9488,18 +9488,31 @@
             openForm({
                 title: '📨 직원에게 전달하기', saveText: '전달 보내기',
                 fields: [
+                    { key: 'kind', label: '종류', type: 'select', options: [{ v: 'n', t: '📨 일반 전달 (확인만)' }, { v: 'w', t: '📋 업무 요청 (확인하면 스업에 바로 다음 업무로 들어가요)' }], value: pre.w ? 'w' : 'n' },
                     { key: 'to', label: '받는 직원', type: 'select', options: opts, value: pre.to && db.staff.some(function (x) { return x.id === pre.to; }) ? pre.to : (opts[1] ? opts[1].v : '*') },
                     { key: 't', label: '전달 내용', type: 'textarea', required: true, max: 1000, value: pre.t || '', hint: pre.ref ? '함께 보내는 내용: ' + pre.ref : '직원 화면에 팝업으로 떠요. 직원이 [확인했어요]를 누르면 알려 드려요.' }
                 ],
                 onSave: function (v) {
                     var to = v.to === '*' ? db.staff.filter(function (x) { return x.id !== me; }).map(function (x) { return x.id; }) : [v.to];
                     if (!db.dms) db.dms = [];
-                    to.forEach(function (id) { db.dms.push(stamp({ id: uid(), to: id, fr: me, t: String(v.t || '').trim().slice(0, 1000), ref: String(pre.ref || '').slice(0, 300), at: Date.now(), ack: 0, u: 0 })); });
+                    to.forEach(function (id) { db.dms.push(stamp({ id: uid(), to: id, fr: me, t: String(v.t || '').trim().slice(0, 1000), ref: String(pre.ref || '').slice(0, 300), at: Date.now(), ack: 0, w: v.kind === 'w' ? 1 : 0, u: 0 })); });
                     var nw = db.dms.slice(-to.length);
-                    commit('📨 ' + to.map(function (id) { return staffName(id); }).join(', ') + ' 님께 전달했어요. 확인하면 알려 드려요.');
+                    commit((v.kind === 'w' ? '📋 ' + to.map(function (id) { return staffName(id); }).join(', ') + ' 님께 업무 요청을 보냈어요. 확인하면 스업에 바로 다음 업무로 들어가요.' : '📨 ' + to.map(function (id) { return staffName(id); }).join(', ') + ' 님께 전달했어요. 확인하면 알려 드려요.'));
                     dmFast(nw.map(function (x) { return { k: 'dm', o: x }; }));   // 11-24.1: 바로 (동기화 안 기다림)
                 }
             });
+        }
+        function dmWorkTask(d) {   // 업무 요청 확인 → 받은 직원 스업: 지금 진행 중인 업무 바로 다음 (진행 중이 없으면 맨 위) · 오늘 마감
+            var id = 'dmw-' + String(d.id).slice(0, 34), had = db.tasks.filter(function (t) { return t.id === id; })[0]; if (had) return had;
+            var sid = d.to, today = ymd(new Date()), first = String(d.t).split('\n')[0].replace(/\s+/g, ' ').trim();
+            var nt = { id: id, title: ('📋 ' + staffName(d.fr) + ' 요청: ' + first).slice(0, 120), staffId: sid, due: today, priority: 'high', status: 'todo', memo: d.t + '\n— ' + staffName(d.fr) + ' 업무 요청 ' + ibHms(d.at) + (d.ref ? ' · ' + d.ref : ''), u: 0 };
+            var open = db.tasks.filter(function (t) { return t.staffId === sid && !closed(t); }).sort(taskSort);
+            var at = -1; open.forEach(function (t, i) { if (at < 0 && t.status === 'doing' && !t.ps && !t.ext) at = i; });
+            if (at < 0) open.forEach(function (t, i) { if (at < 0 && t.status === 'doing' && !t.ext) at = i; });   // 중지된 진행 중 업무라도 그 다음
+            open.splice(at + 1, 0, nt);
+            open.forEach(function (t, i) { if (t.ord !== i + 1) { t.ord = i + 1; if (t !== nt) stamp(t); } });
+            db.tasks.push(stamp(nt));
+            return nt;
         }
         function reqBosses() { return db.staff.filter(function (x) { return x.adm && x.id !== me; }); }
         function reqWait() { return (db.dms || []).filter(function (x) { return x.q && x.fr === me && !x.ack; }).length; }
@@ -9554,8 +9567,8 @@
                             h('h4', {}, '📨 전달 내역'));
                     })(), l.length ? l.map(function (x) {
                         var miss = !x.ack && !x.rcv && Date.now() - x.at > DM_MISS_MS;
-                        return h('div', { class: 'dm-r' + (x.ack ? ' ok' : miss ? ' miss' : '') }, h('span', { class: 'dm-st' }, x.ack ? '✅ 확인 ' + ibHms(x.ack) : miss ? '⚠️ 아직 못 받음' : x.rcv ? '👀 화면에 뜸' : '⏳ 보내는 중'),
-                            h('div', {}, h('b', {}, staffName(x.to)),
+                        return h('div', { class: 'dm-r' + (x.ack ? ' ok' : miss ? ' miss' : '') }, h('span', { class: 'dm-st' }, x.ack ? (x.w ? '📋 스업 추가 ' : '✅ 확인 ') + ibHms(x.ack) : miss ? '⚠️ 아직 못 받음' : x.rcv ? '👀 화면에 뜸' : '⏳ 보내는 중'),
+                            h('div', {}, h('b', {}, (x.w ? '📋 업무 요청 · ' : '') + staffName(x.to)),
                                 h('div', { class: 'dm-flow', 'data-fk': 'dm-flow' }, '보냄 ' + ibHms(x.at) + ' → ' + (x.rcv ? '뜸 ' + ibHms(x.rcv) + ' (' + dmGap(x.at, x.rcv) + ')' : '뜸 —') + ' → ' + (x.ack ? '확인 ' + ibHms(x.ack) + (x.rcv ? ' (' + dmGap(x.rcv, x.ack) + ')' : '') : '확인 —') + (x.rv ? ' · 직원 화면 ' + x.rv + (verNum(x.rv) < verNum(APP_VERSION) ? ' ⚠️ 예전 화면' : '') : '')),
                                 miss ? h('div', { class: 'dm-miss' }, '직원 사거리온이 꺼져 있거나(로그아웃·화면 닫힘) 예전 화면이라 아직 팝업이 안 떴어요. 직원 기기에서 사거리온을 열고 Ctrl+F5 해 주세요.') : null,
                                 h('div', { class: 'dpop-memo' }, x.t + (x.ref ? '\n— ' + x.ref : ''))),
@@ -9579,7 +9592,7 @@
             });
             var lo = document.querySelector('[data-fk=dm-list]');
             if (lo) { var lk = l.filter(function (x) { return x.fr === me; }).map(function (x) { return x.id + ':' + (x.rcv || 0) + ':' + (x.ack || 0) + ':' + (!x.ack && !x.rcv && Date.now() - x.at > DM_MISS_MS ? 1 : 0); }).join(','); if (dmListKey && lk !== dmListKey && !lo.contains(document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null)) { var sy = (lo.querySelector('.dpop-body') || {}).scrollTop || 0; dmList(); var nb = document.querySelector('[data-fk=dm-list] .dpop-body'); if (nb) nb.scrollTop = sy; } dmListKey = lk; } else dmListKey = '';
-            l.forEach(function (x) { if (x.fr === me && x.ack && !dmSeen[x.id]) { dmSeen[x.id] = 1; toast(x.q ? (x.qa ? '📋 ' + staffName(x.to) + ' 님이 요청을 업무에 넣었어요 (' + ibHms(x.ack) + '): ' : '✅ ' + staffName(x.to) + ' 님이 요청을 확인했어요 (' + ibHms(x.ack) + '): ') + String(x.t).slice(0, 40) : '✅ ' + staffName(x.to) + ' 님이 전달을 확인했어요 (' + ibHms(x.ack) + '): ' + String(x.t).slice(0, 40)); } else if (x.ack) dmSeen[x.id] = 1; });
+            l.forEach(function (x) { if (x.fr === me && x.ack && !dmSeen[x.id]) { dmSeen[x.id] = 1; toast(x.w ? '📋 ' + staffName(x.to) + ' 님이 업무 요청을 확인했어요 → 스업에 들어갔어요 (' + ibHms(x.ack) + '): ' + String(x.t).slice(0, 40) : x.q ? (x.qa ? '📋 ' + staffName(x.to) + ' 님이 요청을 업무에 넣었어요 (' + ibHms(x.ack) + '): ' : '✅ ' + staffName(x.to) + ' 님이 요청을 확인했어요 (' + ibHms(x.ack) + '): ') + String(x.t).slice(0, 40) : '✅ ' + staffName(x.to) + ' 님이 전달을 확인했어요 (' + ibHms(x.ack) + '): ' + String(x.t).slice(0, 40)); } else if (x.ack) dmSeen[x.id] = 1; });
             if (isBoss()) { var cut = Date.now() - 30 * 86400000, old = l.filter(function (x) { return x.ack && x.ack < cut; }); if (old.length) { db.dms = l.filter(function (x) { return !(x.ack && x.ack < cut); }); old.forEach(function (x) { tomb(x.id); }); commit(''); } }
             var mine = l.filter(function (x) { return x.to === me && !x.ack; }).sort(function (a, b) { return a.at - b.at; }), d = mine[0];
             if (!d) { if (dmEl) { dmEl.remove(); dmEl = null; dmShownId = ''; } dmAttn(false); return; }
@@ -9590,14 +9603,15 @@
             dmShownId = d.id;
             dmEl = h('div', { class: 'dm-back', 'data-fk': 'dm-pop', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': '대표님 전달' },
                 h('div', { class: 'dm-pop' },
-                    h('div', { class: 'dm-h' }, (d.q ? '🙋 ' + staffName(d.fr) + ' 님 요청' : '📨 ' + staffName(d.fr) + ' 님 전달'), h('small', {}, ' ' + ibHms(d.at) + (mine.length > 1 ? ' · 남은 ' + mine.length + '건' : ''))),
+                    h('div', { class: 'dm-h' }, (d.q ? '🙋 ' + staffName(d.fr) + ' 님 요청' : d.w ? '📋 ' + staffName(d.fr) + ' 님 업무 요청' : '📨 ' + staffName(d.fr) + ' 님 전달'), h('small', {}, ' ' + ibHms(d.at) + (mine.length > 1 ? ' · 남은 ' + mine.length + '건' : ''))),
                     h('div', { class: 'dm-t' }, d.t),
                     d.ref ? h('div', { class: 'dm-ref' }, d.ref) : null,
                     h('button', { type: 'button', class: 'btn btn-primary dm-ok', 'data-fk': 'dm-ok', onclick: function () {
                         var x = (db.dms || []).filter(function (y) { return y.id === d.id; })[0]; if (!x) return;
-                        x.ack = Date.now(); if (!x.rcv) { x.rcv = x.ack; x.rv = APP_VERSION; } stamp(x); commit('확인했다고 ' + staffName(d.fr) + ' 님께 알렸어요.'); dmFast([{ k: 'st', o: x }]); dmAttn(false); dmCheck();
+                        var wt = x.w ? dmWorkTask(x) : null; if (wt) x.qa = 1;
+                        x.ack = Date.now(); if (!x.rcv) { x.rcv = x.ack; x.rv = APP_VERSION; } stamp(x); commit(wt ? '📋 스업에 넣었어요 (지금 하는 업무 바로 다음): ' + wt.title.slice(0, 40) + ' · ' + staffName(d.fr) + ' 님께 알렸어요.' : '확인했다고 ' + staffName(d.fr) + ' 님께 알렸어요.'); dmFast([{ k: 'st', o: x }]); dmAttn(false); dmCheck();
                         try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { /* 무시 */ }   // 다음부터 다른 창을 보고 있어도 알림
-                    } }, '✅ 확인했어요'),
+                    } }, d.w ? '✅ 확인 (스업에 바로 다음 업무로 넣기)' : '✅ 확인했어요'),
                     d.q ? h('button', { type: 'button', class: 'btn dm-ok', 'data-fk': 'dm-task', 'data-act': 'req-task', style: 'margin-top:8px', onclick: function () {
                         var x = (db.dms || []).filter(function (y) { return y.id === d.id; })[0]; if (!x) return;
                         var t = reqToTask(x); x.ack = Date.now(); x.qa = 1; if (!x.rcv) { x.rcv = x.ack; x.rv = APP_VERSION; } stamp(x);
@@ -9630,7 +9644,7 @@
            받는 화면은 2~3초 신호(dmTick)에서 내용까지 같이 받아 바로 팝업 (전체 동기화를 기다리지 않음 · 원본은 예전처럼 팀 데이터에 저장)
            · 다른 창을 보고 있어도 크롬이 타이머를 1분으로 늦추지 않게 작은 일꾼(Worker)이 1초마다 깨움 ---- */
         var dmQV = 0, dmFastOff = false, DM_AAD = 'sg-dm-v1:';
-        function dmPack(x) { return { id: str(x.id, 40), to: str(x.to, 40), fr: str(x.fr, 40), t: str(x.t, 1000), ref: str(x.ref, 300), at: num(x.at), ack: num(x.ack), rcv: num(x.rcv), rv: str(x.rv, 20), q: num(x.q) ? 1 : 0, qa: num(x.qa) ? 1 : 0, u: num(x.u), b: num(x.b) }; }
+        function dmPack(x) { return { id: str(x.id, 40), to: str(x.to, 40), fr: str(x.fr, 40), t: str(x.t, 1000), ref: str(x.ref, 300), at: num(x.at), ack: num(x.ack), rcv: num(x.rcv), rv: str(x.rv, 20), q: num(x.q) ? 1 : 0, qa: num(x.qa) ? 1 : 0, w: num(x.w) ? 1 : 0, u: num(x.u), b: num(x.b) }; }
         function dmFast(list) {   // list: [{ k: 'dm', o: 전달 }] · [{ k: 'st', o: 전달 }] (뜸·확인) → 실패하면 예전 방식(동기화 + 신호)
             if (!driveOn() || dmFastOff || !list || !list.length) { dmBump(); return; }
             Promise.all(list.map(function (it) {
