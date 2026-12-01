@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j5NbqJ9UJCDPZVVsNTd55K/Xr9kGGsEV1xq4CwnoJ5c='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tsDS/++v0c56kM2yaACQ5C4XcGKwNncmAy3Wbn11YDU='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -508,6 +508,13 @@
         .act-ed-s { font: inherit; font-size: 11.5px; font-weight: 700; color: #3E441E; background: #fff; border: 1px solid #CDD3B4; border-radius: 6px; padding: 2px 8px; min-height: 26px; cursor: pointer; }
         .act-ed-s:hover, .act-add:hover { background: #F1F4E4; }
         @media (pointer: coarse) { .act-ed-s { min-height: 34px; padding: 4px 12px; font-size: 13px; } }
+        .act-m { display: block; margin: 2px 0 0; padding: 3px 8px; border-left: 3px solid #CDD3B4; background: #FAFBF4; color: #4A5230; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 0 6px 6px 0; }
+        .act-top .act-m { flex-basis: 100%; font-size: 13.5px; }
+        .act-log li .act-m { margin-right: 0; }
+        .btn-req { background: #FFF4D6; border-color: #E9C766; color: #6B4E00; font-weight: 800; }
+        .req-hist { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; display: grid; gap: 4px; }
+        .req-hist li { padding: 6px 8px; border-radius: 8px; background: #F6F7F0; overflow-wrap: anywhere; }
+        .dm-req-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
         .act-log em { font-style: normal; font-weight: 700; color: #2F7D32; }
         .act-who { font-weight: 700; color: #5B6236; }
         @media (prefers-reduced-motion: reduce) { .act-dot, .act-bar.run { animation: none; } }
@@ -2470,7 +2477,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-01.10';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-01.11';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -2652,7 +2659,7 @@
             });
             list(d.acts, 4000).forEach(function (x) {   // 근무 기록: 내방응대·콜상담·식사 등 시작~종료 시각
                 if (!x || !str(x.id, 40) || !str(x.k, 20).trim() || !(num(x.s) > 0)) return;
-                out.acts.push({ id: str(x.id, 40), sid: str(x.sid, 40), k: str(x.k, 50).trim(), s: num(x.s), e: num(x.e) > num(x.s) ? num(x.e) : 0, u: num(x.u), b: num(x.b) });
+                out.acts.push({ id: str(x.id, 40), sid: str(x.sid, 40), k: str(x.k, 50).trim(), s: num(x.s), e: num(x.e) > num(x.s) ? num(x.e) : 0, m: str(x.m, 1000), u: num(x.u), b: num(x.b) });
             });
             list(d.qms, 2000).forEach(function (x) {   // 자주 하는 업무 메모 (직원별 한 줄 메모 → [업무에 넣기])
                 if (!x || !str(x.id, 40) || !str(x.t, 100).trim()) return;
@@ -2684,7 +2691,7 @@
             });
             list(d.dms, 600).forEach(function (x) {   // 전달하기: 대표 → 직원 (직원이 [확인했어요] 누르면 ack 시각)
                 if (!x || !str(x.id, 40) || !str(x.to, 40)) return;
-                out.dms.push({ id: str(x.id, 40), to: str(x.to, 40), fr: str(x.fr, 40), t: str(x.t, 1000), ref: str(x.ref, 300), at: num(x.at), ack: num(x.ack), rcv: num(x.rcv), rv: str(x.rv, 20), u: num(x.u), b: num(x.b) });
+                out.dms.push({ id: str(x.id, 40), to: str(x.to, 40), fr: str(x.fr, 40), t: str(x.t, 1000), ref: str(x.ref, 300), at: num(x.at), ack: num(x.ack), rcv: num(x.rcv), rv: str(x.rv, 20), q: num(x.q) ? 1 : 0, qa: num(x.qa) ? 1 : 0, u: num(x.u), b: num(x.b) });
             });
             list(d.mgs, 2000).forEach(function (x) {   // 한 달 주요 업무 (달마다 · 팀 모두 보기)
                 if (!x || !str(x.id, 40) || !str(x.t, 120).trim() || !/^\d{4}-\d{2}$/.test(str(x.ym, 7))) return;
@@ -4083,7 +4090,8 @@
                     { key: 'k', label: '할 일', required: true, max: ACT_MAX, value: a ? a.k : '', quick: ACT_KINDS.concat(['컴퓨터 재부팅']).map(function (k) { return { label: k, value: k }; }) },
                     { key: 'd', label: '날짜', type: 'date', required: true, value: day },
                     { key: 's', label: '시작 시각', type: 'time', required: true, half: true, value: a ? hm(a.s) : '' },
-                    { key: 'e', label: '종료 시각', type: 'time', half: true, value: a && a.e ? hm(a.e) : '', hint: '비워 두면 진행 중' }
+                    { key: 'e', label: '종료 시각', type: 'time', half: true, value: a && a.e ? hm(a.e) : '', hint: '비워 두면 진행 중' },
+                    { key: 'm', label: '메모', type: 'textarea', rows: 3, max: 1000, value: a ? (a.m || '') : '', hint: '무엇을 했는지 · 결과 · 다음 할 일 (선택)' }
                 ],
                 validate: function (v) {
                     var now = Date.now(), k = v.k.replace(/\s+/g, ' ').trim().slice(0, ACT_MAX), sMs = toMs(v.d, v.s), eMs = v.e ? toMs(v.d, v.e) : 0;
@@ -4095,14 +4103,14 @@
                     if (eMs && eMs <= sMs) return '종료 시각이 시작 시각보다 늦어야 해요. (자정을 넘긴 기록은 두 번으로 나눠 넣어 주세요)';
                     if (eMs > now + 60000) return '종료 시각이 지금보다 늦어요. 아직 하는 중이면 종료 칸을 비워 두세요.';
                     if (!eMs) { var r = actRunning(sid); if (r && (!a || r.id !== a.id)) return '이미 진행 중인 실업(' + r.k + ')이 있어요. 그걸 먼저 종료하거나 종료 시각을 적어 주세요.'; }
-                    parsed = { k: k, s: sMs, e: eMs };
+                    parsed = { k: k, s: sMs, e: eMs, m: String(v.m || '').slice(0, 1000) };
                     return null;
                 },
                 onSave: function () {
                     if (!parsed) return;
                     if (!db.acts) db.acts = [];
-                    if (a) { var cur = (db.acts || []).filter(function (x) { return x.id === a.id; })[0]; if (!cur) { toast('이미 지워진 기록이에요.'); return; } cur.k = parsed.k; cur.s = parsed.s; cur.e = parsed.e; stamp(cur); }
-                    else db.acts.push(stamp({ id: uid(), sid: me, k: parsed.k, s: parsed.s, e: parsed.e, u: 0 }));
+                    if (a) { var cur = (db.acts || []).filter(function (x) { return x.id === a.id; })[0]; if (!cur) { toast('이미 지워진 기록이에요.'); return; } cur.k = parsed.k; cur.s = parsed.s; cur.e = parsed.e; if (parsed.m) cur.m = parsed.m; else delete cur.m; stamp(cur); }
+                    else db.acts.push(stamp({ id: uid(), sid: me, k: parsed.k, s: parsed.s, e: parsed.e, m: parsed.m || undefined, u: 0 }));
                     commit(a ? '근무 기록을 고쳤어요.' : '빠진 기록을 넣었어요. (' + parsed.k + ' ' + hm(parsed.s) + (parsed.e ? ' ~ ' + hm(parsed.e) : ' ~ 진행 중') + ')');
                     requestSync(0);
                 },
@@ -4110,6 +4118,20 @@
                 deleteConfirm: a ? '"' + a.k + '" 기록을 지울까요?' : ''
             });
         }
+        function actMemoForm(a) {   // 📝 실업 메모만 빠르게 (진행 중 · 끝난 기록 모두)
+            if (!actCanEdit(a)) return;
+            openForm({
+                title: '📝 실업 메모 · ' + a.k + ' (' + actHm(a.s) + (a.e ? ' ~ ' + actHm(a.e) : ' ~ 진행 중') + ')' + (a.sid !== me ? ' · ' + staffName(a.sid) : ''),
+                saveText: '메모 저장',
+                fields: [{ key: 'm', label: '메모', type: 'textarea', rows: 5, max: 1000, value: a.m || '', hint: '무엇을 했는지 · 결과 · 다음 할 일 (비우면 메모 지움)' }],
+                onSave: function (v) {
+                    var cur = (db.acts || []).filter(function (x) { return x.id === a.id; })[0]; if (!cur) { toast('이미 지워진 기록이에요.'); return; }
+                    var m = String(v.m || '').slice(0, 1000); if (m) cur.m = m; else delete cur.m; stamp(cur);
+                    commit(m ? '실업 메모를 저장했어요.' : '실업 메모를 지웠어요.'); requestSync(0);
+                }
+            });
+        }
+        function actMemoLine(a) { return a && a.m ? h('span', { class: 'act-m' }, '📝 ' + a.m) : null; }
         function actForReport() {   // 진행중보고: 지금 하는 일 (진행 중) + 오늘 기록 (담당 필터 기준)
             var day = state.date || ymd(new Date());
             var whoOk = function (a) { if (!isBoss()) return a.sid === me; return state.who === 'all' ? true : state.who === 'me' || state.who === 'none' ? a.sid === me : a.sid === state.who; };   // 직원은 본인 기록만
@@ -4139,14 +4161,16 @@
                         return h('div', { class: 'act-o' + (r ? ' run' : '') }, h('b', {}, staffName(sid)),
                             r ? h('span', { class: 'act-now' }, h('i', { class: 'act-dot', 'aria-hidden': 'true' }), h('b', {}, r.k), ' ' + actHm(r.s) + ' 시작 · ', h('span', { class: 'act-el', 'data-s': String(r.s) }, actDur(Date.now() - r.s)), ' 진행 중')
                                 : tk ? h('span', { class: 'act-now' }, '📋 스업 진행 중: ', h('b', {}, tk.title)) : h('span', { class: 'act-idle' }, '지금 진행 중인 실업·스업 없음'),
-                            r ? h('button', { type: 'button', class: 'btn btn-sm act-ed', onclick: function () { actForm(actRunning(sid)); } }, '✎ 고치기') : null);
+                            r ? h('button', { type: 'button', class: 'btn btn-sm act-ed', onclick: function () { actForm(actRunning(sid)); } }, '✎ 고치기') : null, actMemoLine(r));
                     })));
             } else if (run) top = h('div', { class: 'act-top run' },
                 h('span', { class: 'act-ttl' }, '⏱ 실시간업무(실업)'),
                 h('span', { class: 'act-now' }, h('i', { class: 'act-dot', 'aria-hidden': 'true' }), h('b', {}, run.k), ' ' + actHm(run.s) + ' 시작 · ', h('span', { class: 'act-el', 'data-s': String(run.s) }, actDur(Date.now() - run.s)), ' 진행 중'),
                 (function () { var x = actSvText(run); return h('span', { class: 'act-sv ' + x.c, role: 'status' }, x.t); })(),
+                h('button', { type: 'button', class: 'btn btn-sm act-ed', 'data-act': 'act-memo-run', title: '이 실업에 메모 적기', onclick: function () { actMemoForm(actRunning(me)); } }, run.m ? '📝 메모 고치기' : '📝 메모'),
                 h('button', { type: 'button', class: 'btn btn-sm act-ed', 'data-act': 'act-edit-run', title: '시작 시각·할 일 고치기', onclick: function () { actForm(actRunning(me)); } }, '✎ 고치기'),
-                h('button', { type: 'button', class: 'btn btn-sm act-stop', 'data-act': 'act-stop', 'data-fk': 'act-stop', onclick: function () { actStop(actRunning(me)); } }, '■ 종료'));
+                h('button', { type: 'button', class: 'btn btn-sm act-stop', 'data-act': 'act-stop', 'data-fk': 'act-stop', onclick: function () { actStop(actRunning(me)); } }, '■ 종료'),
+                actMemoLine(run));
             else {
                 var etc = actUi.pick === '기타' ? h('input', { type: 'text', class: 'act-etc', 'data-fk': 'act-etc', maxlength: 50, placeholder: '직접 적기 (예: 택배 수령 후 매장 정리, 거래처 방문) · 50자까지', 'aria-label': '기타 업무 직접 적기 (50자까지)', value: actUi.etc,
                     oninput: function () { actUi.etc = this.value; var c = this.parentNode && this.parentNode.querySelector('.act-cnt'); if (c) c.textContent = this.value.length + '/50'; }, onkeydown: function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); actStart(); } } }) : null;
@@ -4162,7 +4186,8 @@
             return h('div', { class: 'act-bar' + (run ? ' run' : ''), 'data-act-bar': '1' }, top,
                 logs.length ? h('ol', { class: 'act-log', 'aria-label': (day === ymd(new Date()) ? '오늘' : koDate(day)) + ' 근무 기록' }, logs.map(function (a) {
                     return h('li', {}, many ? h('span', { class: 'act-who' }, staffName(a.sid)) : null, h('b', {}, a.k), h('span', {}, actHm(a.s) + ' ~ ' + actHm(a.e)), h('em', {}, actDur(a.e - a.s)),
-                        actCanEdit(a) ? h('button', { type: 'button', class: 'act-ed-s', 'data-act': 'act-edit', title: '이 기록 고치기·지우기', 'aria-label': a.k + ' 기록 고치기', onclick: function () { actForm(a); } }, '고치기') : null);
+                        actCanEdit(a) ? h('button', { type: 'button', class: 'act-ed-s', 'data-act': 'act-memo', title: '이 기록에 메모 적기', 'aria-label': a.k + ' 메모', onclick: function () { actMemoForm(a); } }, a.m ? '메모 고치기' : '📝 메모') : null,
+                        actCanEdit(a) ? h('button', { type: 'button', class: 'act-ed-s', 'data-act': 'act-edit', title: '이 기록 고치기·지우기', 'aria-label': a.k + ' 기록 고치기', onclick: function () { actForm(a); } }, '고치기') : null, actMemoLine(a));
                 })) : null);
         }
         setInterval(function () { [].forEach.call(document.querySelectorAll('.act-el'), function (el) { el.textContent = actDur(Date.now() - (+el.getAttribute('data-s') || Date.now())); }); }, 15000);
@@ -4551,6 +4576,7 @@
                     h('button', { type: 'button', class: 'link-btn', onclick: function () { state.date = ''; render(); } }, '전체 보기')) : null,
                 h('div', { class: 'box-bar' }, h('span', { class: 'box-count' }, '진행 ' + openN + '건, 완료 ' + list.filter(function (t) { return t.status === 'done' && !t.ext; }).length + '건' + (list.some(function (t) { return t.ext; }) ? ', 내일로 연장 ' + list.filter(function (t) { return t.ext; }).length + '건' : '')),
                     h('div', { class: 'actions' },
+                        isBoss() ? null : h('button', { type: 'button', class: 'btn btn-sm btn-req', 'data-act': 'req-boss', 'data-fk': 'req-boss', title: '대표님 화면에 팝업으로 떠요 · 대표님이 확인하거나 대표님 업무에 넣으면 알려 드려요', onclick: reqSend }, '🙋 대표님께 요청' + (reqWait() ? ' (' + reqWait() + ' 대기)' : '')),
                         h('button', { type: 'button', class: 'btn btn-sm btn-report', 'data-fk': 'report-doing', onclick: function () { captureReport(list, 'doing'); } }, '진행중보고'),
                         h('button', { type: 'button', class: 'btn btn-sm btn-close', 'data-fk': 'report', title: '하루 마감 순서: 마감1 상담리스트 → 마감2 실적장표 → 마감3 업무 마감보고', onclick: function () { openCloseReport(); } }, h('span', { class: 'rpt-step' }, '마감3'), '업무 마감보고'))),
                 h('div', { class: 'panel' }, actBar(),
@@ -4931,6 +4957,7 @@
                     var x2 = PAD + 28 + g.measureText(pre).width; g.font = '700 16px ' + F; g.fillStyle = '#3E441E'; var kk = a.k; if (g.measureText(kk).width > 520) { while (kk.length > 2 && g.measureText(kk + '…').width > 520) kk = kk.slice(0, -1); kk += '…'; } g.fillText(kk, x2, ly); x2 += g.measureText(kk).width + 12;
                     g.font = '500 16px ' + F; g.fillStyle = '#66705A'; var tt = actHm(a.s) + ' ~ ' + actHm(a.e); g.fillText(tt, x2, ly); x2 += g.measureText(tt).width + 12;
                     g.font = '700 16px ' + F; g.fillStyle = '#2F7D32'; g.fillText(actDur(a.e - a.s), x2, ly);
+                    if (a.m) { x2 += g.measureText(actDur(a.e - a.s)).width + 14; g.font = '500 15px ' + F; g.fillStyle = '#6B5A1E'; var mm = '📝 ' + String(a.m).replace(/\s+/g, ' '); if (PAD + 900 - x2 > 60) g.fillText(fitText(g, mm, PAD + 900 - x2), x2, ly); }
                     ly += 26;
                 }); }
                 if (actMore) { g.font = '500 14px ' + F; g.fillStyle = '#8A937A'; g.fillText('앞의 ' + actMore + '건은 줄였어요 (최근 14건)', PAD + 28, ly); }
@@ -9449,6 +9476,33 @@
                 }
             });
         }
+        function reqBosses() { return db.staff.filter(function (x) { return x.adm && x.id !== me; }); }
+        function reqWait() { return (db.dms || []).filter(function (x) { return x.q && x.fr === me && !x.ack; }).length; }
+        function reqSend() {   // 🙋 직원 → 대표님 요청 (대표님 화면 팝업 · [확인] · [내 업무에 추가])
+            var to = reqBosses(); if (!to.length) { toast('요청을 받을 대표님(관리자) 계정을 찾지 못했어요.'); return; }
+            var mine = (db.dms || []).filter(function (x) { return x.q && x.fr === me; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 5);
+            openForm({
+                title: '🙋 대표님께 요청하기', saveText: '요청 보내기',
+                fields: [
+                    { key: 't', label: '요청 내용', type: 'textarea', rows: 4, required: true, max: 1000, value: '', hint: '대표님 화면에 바로 팝업으로 떠요. 예) 박○○ 고객 결합 할인 승인 부탁드려요 / 오후 2시 외근 다녀오겠습니다' },
+                    { key: 'w', label: '언제까지', max: 30, value: '', quick: [{ label: '지금 바로', value: '지금 바로' }, { label: '오늘 중', value: '오늘 중' }, { label: '내일까지', value: '내일까지' }] }
+                ],
+                meta: mine.length ? '최근 요청: ' + mine.map(function (x) { return '"' + String(x.t).slice(0, 18) + (x.t.length > 18 ? '…' : '') + '" ' + (x.qa ? '📋 업무에 추가됨' : x.ack ? '✅ 확인함' : x.rcv ? '👀 떴음' : '⏳ 보내는 중'); }).join(' · ') : '',
+                onSave: function (v) {
+                    if (!db.dms) db.dms = [];
+                    var t = String(v.t || '').trim().slice(0, 1000), w = String(v.w || '').trim().slice(0, 30), nw = [];
+                    to.forEach(function (b) { var x = stamp({ id: uid(), to: b.id, fr: me, t: t, ref: w ? '언제까지: ' + w : '', at: Date.now(), ack: 0, q: 1, u: 0 }); db.dms.push(x); nw.push(x); });
+                    commit('🙋 대표님께 요청했어요. 대표님이 확인하면 알려 드려요.');
+                    dmFast(nw.map(function (x) { return { k: 'dm', o: x }; }));
+                }
+            });
+        }
+        function reqToTask(d) {   // 대표님: 요청 → 내 업무(오늘 · 할 일)
+            var nm = staffName(d.fr), first = String(d.t).split('\n')[0].replace(/\s+/g, ' ').trim();
+            var t = { id: uid(), title: ('🙋 ' + nm + ' 요청: ' + first).slice(0, 120), staffId: me, due: ymd(new Date()), priority: /지금|바로|급/.test(d.ref + ' ' + d.t) ? 'high' : 'normal', status: 'todo', memo: d.t + '\n— ' + nm + ' 요청 ' + ibHms(d.at) + (d.ref ? ' · ' + d.ref : ''), u: 0 };
+            taskToTop(t); db.tasks.push(stamp(t));
+            return t;
+        }
         function wckKind(w) { return w.k === 'half' ? '스업 예상 시간 반' : w.k === 'end' ? '스업 예상 시간 끝' : w.k === 'act' ? '실업 30분마다' : '빈 시간'; }
         function dmList() {   // 대표: 전달 내역 (확인 여부)
             var l = (db.dms || []).filter(function (x) { return x.fr === me; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 30);
@@ -9464,6 +9518,13 @@
                             (function () {   // 직원별: 20분 넘게 [상담 완료] 안 된 상담 메모
                                 var rows = db.staff.map(function (st) { var o = clrOld(st.name); return o.length ? h('div', { class: 'wck-r', 'data-fk': 'clr-boss' }, h('b', {}, st.name), h('span', {}, o.length + '건'), h('span', { class: 'wck-k' }, '가장 오래된 것 ' + ibTime(o[0].at)), h('span', {}, clDraftLine(o[0]) || '')) : null; }).filter(Boolean);
                                 return h('div', {}, h('h4', {}, '📝 상담 완료 안 된 메모 ' + rows.length + '명'), rows.length ? rows : h('div', { class: 'dpop-empty' }, cl.data ? '없어요. 모두 상담 완료했어요.' : '상담 리스트를 받는 중이에요.'));
+                            })(),
+                            (function () {   // 🙋 직원 요청 (최근 20)
+                                var rq = (db.dms || []).filter(function (x) { return x.q && x.to === me; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 20);
+                                return h('div', { 'data-fk': 'req-list' }, h('h4', {}, '🙋 직원 요청 ' + rq.length + '건'), rq.length ? rq.map(function (x) {
+                                    return h('div', { class: 'wck-r' }, h('span', {}, ibHms(x.at)), h('b', {}, staffName(x.fr)), h('span', { class: 'wck-k' }, x.qa ? '📋 업무에 추가' : x.ack ? '✅ 확인' : '⏳ 아직'), h('span', {}, String(x.t).slice(0, 80) + (x.ref ? ' (' + x.ref + ')' : '')),
+                                        !x.qa ? h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'req-task2', onclick: function () { var t = reqToTask(x); x.qa = 1; if (!x.ack) x.ack = Date.now(); stamp(x); commit('📋 내 업무에 넣었어요: ' + t.title.slice(0, 40)); dmFast([{ k: 'st', o: x }]); var o = document.querySelector('[data-fk=dm-list]'); if (o) o.remove(); dmList(); } }, '업무에 추가') : null);
+                                }) : h('div', { class: 'dpop-empty' }, '아직 없어요.'));
                             })(),
                             h('h4', {}, '📨 전달 내역'));
                     })(), l.length ? l.map(function (x) {
@@ -9493,7 +9554,7 @@
             });
             var lo = document.querySelector('[data-fk=dm-list]');
             if (lo) { var lk = l.filter(function (x) { return x.fr === me; }).map(function (x) { return x.id + ':' + (x.rcv || 0) + ':' + (x.ack || 0) + ':' + (!x.ack && !x.rcv && Date.now() - x.at > DM_MISS_MS ? 1 : 0); }).join(','); if (dmListKey && lk !== dmListKey && !lo.contains(document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null)) { var sy = (lo.querySelector('.dpop-body') || {}).scrollTop || 0; dmList(); var nb = document.querySelector('[data-fk=dm-list] .dpop-body'); if (nb) nb.scrollTop = sy; } dmListKey = lk; } else dmListKey = '';
-            l.forEach(function (x) { if (x.fr === me && x.ack && !dmSeen[x.id]) { dmSeen[x.id] = 1; toast('✅ ' + staffName(x.to) + ' 님이 전달을 확인했어요 (' + ibHms(x.ack) + '): ' + String(x.t).slice(0, 40)); } else if (x.ack) dmSeen[x.id] = 1; });
+            l.forEach(function (x) { if (x.fr === me && x.ack && !dmSeen[x.id]) { dmSeen[x.id] = 1; toast(x.q ? (x.qa ? '📋 ' + staffName(x.to) + ' 님이 요청을 업무에 넣었어요 (' + ibHms(x.ack) + '): ' : '✅ ' + staffName(x.to) + ' 님이 요청을 확인했어요 (' + ibHms(x.ack) + '): ') + String(x.t).slice(0, 40) : '✅ ' + staffName(x.to) + ' 님이 전달을 확인했어요 (' + ibHms(x.ack) + '): ' + String(x.t).slice(0, 40)); } else if (x.ack) dmSeen[x.id] = 1; });
             if (isBoss()) { var cut = Date.now() - 30 * 86400000, old = l.filter(function (x) { return x.ack && x.ack < cut; }); if (old.length) { db.dms = l.filter(function (x) { return !(x.ack && x.ack < cut); }); old.forEach(function (x) { tomb(x.id); }); commit(''); } }
             var mine = l.filter(function (x) { return x.to === me && !x.ack; }).sort(function (a, b) { return a.at - b.at; }), d = mine[0];
             if (!d) { if (dmEl) { dmEl.remove(); dmEl = null; dmShownId = ''; } dmAttn(false); return; }
@@ -9504,14 +9565,19 @@
             dmShownId = d.id;
             dmEl = h('div', { class: 'dm-back', 'data-fk': 'dm-pop', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': '대표님 전달' },
                 h('div', { class: 'dm-pop' },
-                    h('div', { class: 'dm-h' }, '📨 ' + staffName(d.fr) + ' 님 전달', h('small', {}, ' ' + ibHms(d.at) + (mine.length > 1 ? ' · 남은 전달 ' + mine.length + '건' : ''))),
+                    h('div', { class: 'dm-h' }, (d.q ? '🙋 ' + staffName(d.fr) + ' 님 요청' : '📨 ' + staffName(d.fr) + ' 님 전달'), h('small', {}, ' ' + ibHms(d.at) + (mine.length > 1 ? ' · 남은 ' + mine.length + '건' : ''))),
                     h('div', { class: 'dm-t' }, d.t),
                     d.ref ? h('div', { class: 'dm-ref' }, d.ref) : null,
                     h('button', { type: 'button', class: 'btn btn-primary dm-ok', 'data-fk': 'dm-ok', onclick: function () {
                         var x = (db.dms || []).filter(function (y) { return y.id === d.id; })[0]; if (!x) return;
                         x.ack = Date.now(); if (!x.rcv) { x.rcv = x.ack; x.rv = APP_VERSION; } stamp(x); commit('확인했다고 ' + staffName(d.fr) + ' 님께 알렸어요.'); dmFast([{ k: 'st', o: x }]); dmAttn(false); dmCheck();
                         try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { /* 무시 */ }   // 다음부터 다른 창을 보고 있어도 알림
-                    } }, '✅ 확인했어요')));
+                    } }, '✅ 확인했어요'),
+                    d.q ? h('button', { type: 'button', class: 'btn dm-ok', 'data-fk': 'dm-task', 'data-act': 'req-task', style: 'margin-top:8px', onclick: function () {
+                        var x = (db.dms || []).filter(function (y) { return y.id === d.id; })[0]; if (!x) return;
+                        var t = reqToTask(x); x.ack = Date.now(); x.qa = 1; if (!x.rcv) { x.rcv = x.ack; x.rv = APP_VERSION; } stamp(x);
+                        commit('📋 내 업무(오늘)에 넣었어요: ' + t.title.slice(0, 40) + ' · ' + staffName(d.fr) + ' 님께 알렸어요.'); dmFast([{ k: 'st', o: x }]); dmAttn(false); dmCheck();
+                    } }, '📋 내 업무에 추가') : null));
             document.body.appendChild(dmEl);
             dmBeepAt = Date.now(); try { estBeep(); } catch (e) { /* 무시 */ }
             dmAttn(true);
@@ -9539,11 +9605,11 @@
            받는 화면은 2~3초 신호(dmTick)에서 내용까지 같이 받아 바로 팝업 (전체 동기화를 기다리지 않음 · 원본은 예전처럼 팀 데이터에 저장)
            · 다른 창을 보고 있어도 크롬이 타이머를 1분으로 늦추지 않게 작은 일꾼(Worker)이 1초마다 깨움 ---- */
         var dmQV = 0, dmFastOff = false, DM_AAD = 'sg-dm-v1:';
-        function dmPack(x) { return { id: str(x.id, 40), to: str(x.to, 40), fr: str(x.fr, 40), t: str(x.t, 1000), ref: str(x.ref, 300), at: num(x.at), ack: num(x.ack), rcv: num(x.rcv), rv: str(x.rv, 20), u: num(x.u), b: num(x.b) }; }
+        function dmPack(x) { return { id: str(x.id, 40), to: str(x.to, 40), fr: str(x.fr, 40), t: str(x.t, 1000), ref: str(x.ref, 300), at: num(x.at), ack: num(x.ack), rcv: num(x.rcv), rv: str(x.rv, 20), q: num(x.q) ? 1 : 0, qa: num(x.qa) ? 1 : 0, u: num(x.u), b: num(x.b) }; }
         function dmFast(list) {   // list: [{ k: 'dm', o: 전달 }] · [{ k: 'st', o: 전달 }] (뜸·확인) → 실패하면 예전 방식(동기화 + 신호)
             if (!driveOn() || dmFastOff || !list || !list.length) { dmBump(); return; }
             Promise.all(list.map(function (it) {
-                var o = it.o, body = it.k === 'dm' ? dmPack(o) : { id: o.id, rcv: num(o.rcv), rv: str(o.rv, 20), ack: num(o.ack) };
+                var o = it.o, body = it.k === 'dm' ? dmPack(o) : { id: o.id, rcv: num(o.rcv), rv: str(o.rv, 20), ack: num(o.ack), qa: num(o.qa) ? 1 : 0 };
                 return glEnc(body, DM_AAD + o.id + ':' + it.k).then(function (b) { return { id: o.id, k: it.k, to: o.to, fr: o.fr, b: b }; });
             })).then(function (q) { return ibCall('dmPush', { q: q }, 10000); }).then(function (r) {
                 if (!r || !r.ok) throw new Error('dmPush');
@@ -9569,6 +9635,7 @@
                         db.dms.push(d); ch = true;
                     } else if (cur) {
                         if (num(it.o.rcv) && !cur.rcv) { cur.rcv = num(it.o.rcv); cur.rv = str(it.o.rv, 20); ch = true; }
+                        if (num(it.o.qa) && !cur.qa) { cur.qa = 1; ch = true; }   // 12-01.11: 요청을 대표님 업무에 넣음
                         if (num(it.o.ack) && !cur.ack) { cur.ack = num(it.o.ack); if (!cur.rcv) cur.rcv = cur.ack; ch = true; }
                     }
                 });
