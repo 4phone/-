@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MZy7kh244Ny+xjaheXV9NrJ+iq9hOKd/n1AcIVaCvpI='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9mpS9J9Rm8+4ABE7maRiG5Ik0c9BLGp51p09D/ZrSiA='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2365,7 +2365,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-11-30.5';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-11-30.6';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -9697,13 +9697,37 @@
                         var b = ev.currentTarget, bt = b.textContent; b.disabled = true; b.textContent = '옮기는 중…';
                         ibCall('aiMove', to ? { ib: x.id, to: to } : { ib: x.id }).then(function (r) {
                             if (!r || !r.ok) throw new Error(r && r.error === 'bad_action' ? '서버(Apps Script)를 새 버전으로 배포한 뒤에 쓸 수 있어요.' : (r && r.message) || '옮기지 못했어요.');
-                            delete x.ai; toast(to ? '요약을 ' + mfPhone(to) + ' 통화로 옮겼어요.' : '요약을 발신 내역으로 옮겼어요.'); ibLoad(true);
+                            if (to && !r.to) toast('⚠ 서버(Apps Script)가 예전 버전이라 번호 대신 발신 내역으로 옮겼어요. 1120-21 배포 후에는 번호로 옮겨져요.');   // 예전 서버는 'to'를 몰라요
+                            var aid = x.ai && x.ai.id, uw = aid ? aiUndoWrong(aid, to && r.to ? to : '', x.t) : ''; delete x.ai;   // 11-30.6: 잘못된 번호 상담 줄·고객 메모에 붙었던 요약도 정리
+                            toast((to ? '요약을 ' + mfPhone(to) + ' 통화로 옮겼어요.' : '요약을 발신 내역으로 옮겼어요.') + uw); ibLoad(true);
                         }).catch(function (e) { b.disabled = false; b.textContent = bt; toast(e && e.message ? e.message : '옮기지 못했어요.'); });
                     } }, '🔀 다른 통화예요') : null),
                 a.wn ? h('div', { class: 'ib-aiwarn' }, '⚠ ' + a.wn) : null,
                 a.s.length ? h('ul', {}, a.s.map(function (t) { return h('li', {}, t); })) : null,
                 a.pr.length ? h('div', { class: 'ib-aipr' }, '🤝 약속: ' + a.pr.map(aiPrText).join(' · ')) : a.nx ? h('div', { class: 'ib-aipr' }, '🤝 다음 연락: ' + a.nx) : null,
                 meta ? h('div', { class: 'ib-aimeta' + (a.hw === 'time' ? ' warn' : '') }, meta) : null);
+        }
+        function aiUndoWrong(aid, to, callT) {   // 11-30.6: 다른 통화 요약을 옮길 때 → 그 번호 상담 리스트 줄에 이어 붙었던 'AI 통화 요약' 묶음을 빼고, 기고객 응대 메모는 실제 번호로
+            var out = [], nRow = 0;
+            try {
+                if (cl.data) cl.data.rows.forEach(function (r) {
+                    if (!aiHas(r, aid)) return;
+                    var s = cl.data.sheets.filter(function (x) { return x.id === r.sh; })[0], mc = s ? aiMemoCol(s) : null; if (!mc) return;
+                    var txt = String(r.v[mc.k] || ''), d0 = new Date(callT || 0), hit = '';
+                    aiBlocksOf(txt).forEach(function (b) {   // 머리 줄 '(M/D HH:MM' 이 통화 시각 ±3분인 묶음
+                        var m = /^■ 🤖 AI 통화 요약 \((\d{1,2})\/(\d{1,2}) (\d{2}):(\d{2})/.exec(b); if (!m || hit) return;
+                        var bt = new Date(d0.getFullYear(), +m[1] - 1, +m[2], +m[3], +m[4]).getTime();
+                        if (callT && Math.abs(bt - callT) <= 180000) hit = b;
+                    });
+                    if (hit) { r.v[mc.k] = txt.replace(hit, '').replace(/\n{3,}/g, '\n\n').replace(/^\s+|\s+$/g, ''); }
+                    r.ai = String(r.ai || '').split(',').filter(function (id) { return id && id !== aid; }).join(',');
+                    r.ct = Date.now(); r.u = Math.max(Date.now(), (r.u || 0) + 1); nRow++;
+                });
+                if (nRow) { clQueue(); out.push('상담 리스트 ' + nRow + '줄에서 이 요약을 뺐어요'); }
+                var cn = db && db.cnt ? db.cnt.filter(function (c) { return c.id === 'cn_' + aid; })[0] : null;
+                if (cn) { if (to) { cn.ph = to; cn.n4 = to.slice(-4); } else { cn.ph = ''; } stamp(cn); saveDb(); requestSync(DRIVE_PUSH_DELAY_MS); out.push('기고객 응대 메모 번호도 고쳤어요'); }
+            } catch (e) { /* 요약 옮기기는 끝남 */ }
+            return out.length ? ' (' + out.join(' · ') + ')' : '';
         }
         function aiMobSheet() { return cl.data.sheets.filter(function (s) { return /모바일/.test(s.name || ''); }).sort(function (a, b) { return b.o - a.o; })[0] || null; }
         function aiFam(s, kind) { var mob = /모바일/.test(s.name || ''); return kind === 'mob' ? mob : !mob; }   // 모바일 상담은 모바일 시트에서만 · 유선·렌탈은 달 시트에서만
@@ -14779,7 +14803,7 @@
                 var ctOf = function (x) { return x.ct || x.u || 0; };   // 내용 시각이 없으면(예전 화면) 고친 시각을 내용 시각으로 봄
                 var l = (other[w.id] || []).filter(function (x) { return x !== w && ctOf(x) > ctOf(w); })[0];
                 var m = w;
-                if (l) { m = JSON.parse(JSON.stringify(l)); var k = noK[w.sh]; if (k && w.v && w.v[k]) m.v[k] = w.v[k]; m.u = Math.max(w.u, l.u); }
+                if (l) { m = JSON.parse(JSON.stringify(l)); var k = noK[w.sh]; if (k && w.v && w.v[k]) m.v[k] = w.v[k]; if (typeof w.o === 'number') m.o = w.o; m.u = Math.max(w.u, l.u); }   // 11-30.6: 순서(o)도 순서를 바꾼 쪽
                 var src = l || w; return aiMergeKeep(m, (other[w.id] || []).filter(function (x) { return x !== src; }), shOf[w.sh]);   // 11-20.9: 다른 쪽에만 있는 AI 요약은 붙여서 살림 (직원 내용은 그대로)
             });
             return { sheets: sheets, rows: rowsM.filter(function (r) { return ok[r.sh]; }), xr: pick(a.xr || [], b.xr || []), drafts: pick(a.drafts || [], b.drafts || []), cuv: pick(a.cuv || [], b.cuv || []), del: del };
@@ -14972,7 +14996,22 @@
             var ti = L.indexOf(t); L.splice(below ? ti : ti + 1, 0, r);
             var n = 0; L.forEach(function (x, i) { if (x.o !== i + 1) { x.o = i + 1; x.u = Math.max(Date.now(), (x.u || 0) + 1); n++; } });   // 순서만 바뀐 줄은 u만 (내용 고친 시각 ct는 그대로)
             if (!n) return;
-            cl.hl = r.id; clQueue(); render(); toast('순서를 바꿨어요.');
+            var nn = clNumByOrder(s);   // 11-30.6: 순번 숫자도 새 순서대로 (같은 번호들을 위치에 맞게 다시 나눔)
+            cl.hl = r.id; clQueue(); render(); toast('순서를 바꿨어요.' + (nn ? ' 순번도 ' + nn + '줄 맞췄어요.' : ''));
+        }
+        function clNumByOrder(s) {   // 순번 칸이 숫자인 줄들: 지금 순서(o)대로 그 번호들을 작은 것부터 다시 붙임 (번호 개수·범위는 그대로) → 바뀐 줄 수
+            var nc = s.cols.filter(function (c) { return clColKind(c) === 'no'; })[0]; if (!nc) return 0;
+            var list = clRowsOf(s.id).filter(function (r) { return r.ty === 'row' && /^\d+$/.test(String(r.v[nc.k] || '').trim()); });
+            var nums = list.map(function (r) { return parseInt(r.v[nc.k], 10); }).sort(function (a, b) { return a - b; }), n = 0, evCh = false;
+            if (nums.every(function (v, i) { return !i || v !== nums[i - 1]; })) nums = nums.map(function (v, i) { return nums[0] + i; });   // 겹치는 번호가 없으면 빈 번호 없이 이어서 (1, 2, 3 …)
+            list.forEach(function (r, i) {
+                var want = String(nums[i]); if (String(r.v[nc.k]).trim() === want) return;
+                if (!r.ct) r.ct = r.u || 0; r.v[nc.k] = want; r.u = Math.max(Date.now(), (r.u || 0) + 1); n++;   // 번호만 (내용 시각 ct 그대로)
+                var ev = r.rc && db ? db.events.filter(function (e) { return e.id === r.rc; })[0] : null;   // 재케어 일정 제목의 'N번'
+                if (ev) { var info = clRecareInfo(r, s); if (ev.title !== info.title) { ev.title = info.title; ev.memo = info.memo; evSyncTask(ev); stamp(ev); evCh = true; } }
+            });
+            if (evCh) { saveDb(); requestSync(DRIVE_PUSH_DELAY_MS); }
+            return n;
         }
         function clStamp(x) { x.u = Math.max(Date.now(), (x.u || 0) + 1); x.ct = x.u; x.by = staffName(me); }   // ct: 내용을 고친 시각 (순번만 바꾼 건 u만)
         function clCan(what) {   // 지우기·불러오기·엑셀은 대표님만
