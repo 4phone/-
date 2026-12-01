@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7xY4HE+rpB1KNhxEiPvneGq9e9k96thkYz219odC3M4='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eHk8REvoMWyNO5n4lmJuGmKZBIr5Df+8W0FsoMBnpxo='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2461,7 +2461,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-01.7';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-01.8';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -4869,7 +4869,7 @@
             });
             var AR = isDoing ? actForReport() : { run: [], logs: [] }, actLogs = AR.logs.slice(-14), actMore = AR.logs.length - actLogs.length;
             var actH = AR.run.length || actLogs.length ? (AR.run.length ? 54 + AR.run.length * 58 : 94) + (actLogs.length ? 10 + actLogs.length * 26 : 0) + (actMore ? 24 : 0) + 18 : 0;
-            var headH = meta.filters ? 140 : 124, sumH = 70 + actH + 36, thH = 46, rowsH = rows.length ? rows.reduce(function (a, r) { return a + r.h; }, 0) : 80, footH = extra ? 100 : 66, H = headH + sumH + thH + rowsH + footH;
+            var TOPS = 70, headH = (meta.filters ? 140 : 124) + TOPS, sumH = 70 + actH + 36, thH = 46, rowsH = rows.length ? rows.reduce(function (a, r) { return a + r.h; }, 0) : 80, footH = extra ? 100 : 66, H = headH + sumH + thH + rowsH + footH;
             var scale = 2; while (W * scale * H * scale > 14000000 && scale > 1) scale -= 0.25;
             var c = document.createElement('canvas'); c.width = Math.round(W * scale); c.height = Math.round(H * scale);
             var g = c.getContext('2d'); g.scale(scale, scale); g.textBaseline = 'alphabetic';
@@ -4877,14 +4877,14 @@
 
             // 머리말
             g.fillStyle = '#2D3214'; g.fillRect(0, 0, W, headH);
-            g.textAlign = 'left'; g.fillStyle = '#FFD700'; g.font = '800 36px ' + F; g.fillText(isDoing ? '업무 진행중보고' : '업무 마감보고', PAD, 60);
-            g.fillStyle = '#E6EBD3'; g.font = '600 22px ' + F; g.fillText(meta.sub, PAD, 98);
-            if (meta.filters) { g.fillStyle = '#B9C29F'; g.font = '500 17px ' + F; g.fillText(meta.filters, PAD, 124); }
-            g.textAlign = 'right'; g.fillStyle = '#FFD700'; g.font = '800 21px ' + F; g.fillText('사거리인터넷', W - PAD, 60); g.textAlign = 'left';
+            g.textAlign = 'left'; g.fillStyle = '#FFD700'; g.font = '800 36px ' + F; g.fillText(isDoing ? '업무 진행중보고' : '업무 마감보고', PAD, 60 + TOPS);
+            g.fillStyle = '#E6EBD3'; g.font = '600 22px ' + F; g.fillText(meta.sub, PAD, 98 + TOPS);
+            if (meta.filters) { g.fillStyle = '#B9C29F'; g.font = '500 17px ' + F; g.fillText(meta.filters, PAD, 124 + TOPS); }
+            g.textAlign = 'right'; g.fillStyle = '#FFD700'; g.font = '800 21px ' + F; g.fillText('사거리인터넷', W - PAD, 60 + TOPS); g.textAlign = 'left';
             if (meta.who) {   // 가운데 빈칸: 담당 이름 크게
                 var wx = 600, fs = 56; g.font = '900 ' + fs + 'px ' + F;
                 while (g.measureText(meta.who).width > 330 && fs > 28) { fs -= 2; g.font = '900 ' + fs + 'px ' + F; }
-                var ww = g.measureText(meta.who).width, bx = wx - ww / 2 - 26, by = (headH - 84) / 2 + 6;
+                var ww = g.measureText(meta.who).width, bx = wx - ww / 2 - 26, by = TOPS + (headH - TOPS - 84) / 2 + 6;
                 g.font = '800 17px ' + F; var lw = g.measureText('담당').width + 22;
                 rrect(g, bx - lw - 8, by + 24, lw, 34, 17, '#4A5222'); g.fillStyle = '#E6EBD3'; g.textAlign = 'center'; g.fillText('담당', bx - lw / 2 - 8, by + 47);
                 rrect(g, bx, by, ww + 52, 84, 16, '#FFD700');
@@ -4903,7 +4903,7 @@
                 rrect(g, PAD, ay, 928, actH - 18, 14, live ? '#E6F4E2' : '#F4F8EC'); g.strokeStyle = live ? '#2F7D32' : '#CFDAB6'; g.lineWidth = live ? 3 : 1;
                 if (live) g.strokeRect(PAD + 1.5, ay + 1.5, 925, actH - 21); else g.strokeRect(PAD + 0.5, ay + 0.5, 927, actH - 19);
                 if (live) { g.fillStyle = '#2F7D32'; g.fillRect(PAD, ay, 8, actH - 18); }
-                g.fillStyle = live ? '#1F5F23' : '#3E441E'; g.font = '900 22px ' + F; g.fillText('⏱ 실시간업무(실업)', PAD + 22, ay + 36);
+                g.fillStyle = live ? '#1F5F23' : '#3E441E'; g.font = '900 22px ' + F; var aT = '⏱ 실시간업무(실업)' + (!AR.many && meta.who && meta.who !== '전체' && meta.who !== '미지정' ? ' · ' + meta.who : ''); g.fillText(aT, PAD + 22, ay + 36);
                 if (live) {   // 오른쪽 위: ● 진행 중 n건
                     g.font = '800 17px ' + F; var lt = '● 진행 중 ' + AR.run.length + '건', lw = g.measureText(lt).width + 28;
                     rrect(g, PAD + 928 - 18 - lw, ay + 12, lw, 32, 16, '#C62828'); g.fillStyle = '#FFFFFF'; g.fillText(lt, PAD + 928 - 18 - lw + 14, ay + 34);
