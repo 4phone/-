@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tsDS/++v0c56kM2yaACQ5C4XcGKwNncmAy3Wbn11YDU='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iC2kBwm5y+S/OswWD/zkdxo+3z44dmcBW/aWDI5uGpg='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2477,7 +2477,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-01.11';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-01.12';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -3677,7 +3677,7 @@
         /* ---------- 화면: 오늘 ---------- */
         function renderToday() {
             var now = new Date(), today = ymd(now);
-            var evs = db.events.filter(function (e) { return e.date === today; }).sort(byTime);
+            var evs = db.events.filter(function (e) { return e.date === today && !bossOnly(e.staffId); }).sort(byTime);
             var meStaff = staffById(me), isAdmin = !!(meStaff && meStaff.adm) && isAdminUser();
             var notices = db.notices.slice().sort(noticeSort).slice(0, 5);
             var staffSorted = db.staff.slice().sort(byO);
@@ -3759,10 +3759,11 @@
         }
         /* ---------- 화면: 캘린더 ---------- */
         var CAL_MODE_KEY = 'sg-cal-mode';
+        function bossOnly(sid) { if (!sid || !db || isBoss() || sid === me) return false; var s = staffById(sid); return !!(s && s.adm); }   // 12-01.12: 대표님 업무·일정 (직원 화면에서 숨김)
         function calMode() { return state.who === 'all' || state.who === 'none' ? 'all' : 'mine'; }   // 캘린더와 업무는 담당자 하나(state.who)로 같이 움직임: 전체 직원 = 전체 캘린더
-        function calWho() { return staffById(state.who) ? state.who : me; }   // 개인 캘린더 = 지금 고른 담당자 (내 업무만 → 나)
-        function calEvOk(e) { return calMode() === 'all' || e.staffId === calWho(); }
-        function calTkOk(t) { return calMode() === 'all' || t.staffId === calWho(); }
+        function calWho() { return staffById(state.who) && !bossOnly(state.who) ? state.who : me; }   // 개인 캘린더 = 지금 고른 담당자 (내 업무만 → 나)
+        function calEvOk(e) { return !bossOnly(e.staffId) && (calMode() === 'all' || e.staffId === calWho()); }
+        function calTkOk(t) { return !bossOnly(t.staffId) && (calMode() === 'all' || t.staffId === calWho()); }
         var calSaleWait = Object.create(null);
         function calSales(y, m) {   // 그 달 장부에서 날짜별 { m: 모바일 건수, t: 유선 건수, bm: 운영비포함총매출 합 } (권한 없거나 아직 못 받았으면 null)
             if (!db || !glCan() || !driveOn()) return null;
@@ -3880,11 +3881,11 @@
             db.events.forEach(function (e) {
                 evIds[e.id] = 1;
                 var t = evTask(e) || byEv[e.id] || null; if (t) linked[t.id] = 1;
-                if (!(MODE === 'all' || e.staffId === WHO || (t && t.staffId === WHO))) return;
+                if (bossOnly(e.staffId) || (t && bossOnly(t.staffId)) || !(MODE === 'all' || e.staffId === WHO || (t && t.staffId === WHO))) return;
                 out.push({ k: 'e', e: e, x: t, title: e.title, memo: e.memo || '', date: e.date, time: e.time || '', staffId: e.staffId, st: csState(t) });
             });
             db.tasks.forEach(function (t) {
-                if (linked[t.id] || (t.evId && evIds[t.evId]) || !t.due || !(MODE === 'all' || t.staffId === WHO)) return;   // 일정에서 만든 업무는 일정 줄 하나로
+                if (linked[t.id] || (t.evId && evIds[t.evId]) || !t.due || bossOnly(t.staffId) || !(MODE === 'all' || t.staffId === WHO)) return;   // 일정에서 만든 업무는 일정 줄 하나로
                 out.push({ k: 't', t: t, x: t, title: t.title, memo: t.memo || '', date: t.due, time: '', staffId: t.staffId, st: csState(t) });
             });
             return out;
@@ -4497,13 +4498,15 @@
             if (db.acts && db.acts.some(function (a) { return a.e && a.s < Date.now() - ACT_KEEP_DAYS * 86400000; })) setTimeout(actCleanup, 0);
             if (db.tlog && db.tlog.some(function (x) { return x.at < Date.now() - TLOG_DAYS * 86400000; })) setTimeout(tlogCleanup, 0);
             var tlT = tlogToday(), tlN = tlogList().filter(function (x) { return !x.rs; }).length;
+            if (bossOnly(state.who)) state.who = 'me';
             var list = db.tasks.filter(function (t) {
+                if (bossOnly(t.staffId)) return false;   // 12-01.12: 대표님 업무는 직원에게 안 보임
                 var okWho = state.who === 'all' || (state.who === 'me' ? t.staffId === me : state.who === 'none' ? !t.staffId : t.staffId === state.who);
                 return okWho && (state.status === 'all' || t.status === state.status) && (!state.date || t.due === state.date);
             }).sort(taskSort);
             var whoSel = h('select', { id: 'flt-who', 'data-fk': 'flt-who', 'aria-label': '담당자 필터 (위 캘린더도 같이 바뀜)', title: '바꾸면 위 캘린더도 같은 담당자로 바뀌어요', value: state.who },
                 h('option', { value: 'all' }, '전체 직원'), h('option', { value: 'me' }, '내 업무만'),
-                db.staff.map(function (s) { return h('option', { value: s.id }, s.name); }), h('option', { value: 'none' }, '미지정'));
+                db.staff.filter(function (s) { return !bossOnly(s.id); }).map(function (s) { return h('option', { value: s.id }, s.name); }), h('option', { value: 'none' }, '미지정'));
             whoSel.value = state.who;
             whoSel.addEventListener('change', function () { state.who = this.value; render(); });
             var stSel = h('select', { id: 'flt-status', 'data-fk': 'flt-status', 'aria-label': '상태 필터' }, h('option', { value: 'all' }, '모든 상태'), STATUS.map(function (s) { return h('option', { value: s.v }, s.t); }));
@@ -8103,8 +8106,11 @@
             });
             return n;
         }
+        var BOSS_EV_TO = '임찬양';   // 12-01.12: 대표님 판매건의 요금제 변경·부가서비스 해지 일정·할 일 담당
+        function bossEvTo() { var s = (db.staff || []).filter(function (x) { return x.name === BOSS_EV_TO && !x.adm; })[0]; return s ? s.id : ''; }
+        function regKSid(r) { var sid = clStaffId(r.seller), s = staffById(sid), to = bossEvTo(); return s && s.adm && to ? to : sid; }
         function regKInfo(r, x) {   // 캘린더 일정 · 할 일에 들어갈 글 (고객명 · 서비스·요금제 · 기준까지 자세히)
-            var p = x.pol, sid = clStaffId(r.seller), P = x.k === 'p';
+            var p = x.pol, sid = regKSid(r), P = x.k === 'p';
             var memo = [
                 '고객명: ' + (r.name || '-'),
                 '휴대폰: ' + (r.phone || '-'),
@@ -8125,6 +8131,25 @@
             var title = P ? '📱 요금제 변경 · ' + (r.name || '고객') + (r.dealer ? ' · ' + r.dealer : '') + ' · ' + x.svc + ' → ' + x.plan2 : '📵 부가서비스 해지 가능 · ' + (r.name || '고객') + ' · ' + x.svc;
             return { title: title.slice(0, 120), memo: memo, sid: sid, date: x.date };
         }
+        function bossEvMove() {   // 이미 만든 일정도: 대표님 판매건의 요금제 변경·부가서비스 해지 일정·할 일 → 임찬양 (끝낸 할 일은 그대로 · 담당자를 직접 바꾼 일정은 그대로)
+            if (!db || !authed || !isBoss()) return 0;
+            var to = bossEvTo(); if (!to) return 0;
+            var n = 0;
+            (db.regs || []).forEach(function (r) {
+                var s = staffById(clStaffId(r.seller)); if (!s || !s.adm) return;
+                ['pev', 'xev'].forEach(function (key) {
+                    var ev = r[key] ? db.events.filter(function (e) { return e.id === r[key]; })[0] : null; if (!ev || ev.sidM) return;
+                    var t = evTask(ev);
+                    if (t && closed(t)) return;
+                    if (ev.staffId !== to) { ev.staffId = to; stamp(ev); n++; }
+                    if (t && t.staffId !== to) { t.staffId = to; stamp(t); n++; }
+                });
+            });
+            if (n) commit('📱 대표님 판매건의 요금제 변경·부가서비스 해지 일정 ' + n + '건을 ' + BOSS_EV_TO + ' 님 담당으로 옮겼어요.');
+            return n;
+        }
+        setInterval(function () { try { if (authed && db && isBoss() && (!driveOn() || driveState.status === 'ok')) bossEvMove(); } catch (e) { /* 무시 */ } }, 300000);   // 5분마다 (새 일정 · 다른 기기에서 만든 일정도)
+        setTimeout(function w() { try { if (authed && db && !isBoss()) return; if (authed && db && isBoss() && db.regs && (!driveOn() || driveState.status === 'ok')) { bossEvMove(); return; } } catch (e) { /* 무시 */ } setTimeout(w, 15000); }, 15000);   // 로그인 뒤 첫 동기화가 끝나면 한 번
         function regKCal(M, r, k) {   // 드라이브 저장 때마다: 일정 만들기 / 바뀌면 고치기 / 없어지면 지우기 → 결과 (팝업·알림용)
             var P = k === 'p', key = P ? 'pev' : 'xev', label = P ? '요금제 변경일' : '부가서비스 해지 가능일';
             if (P) { var ov0 = M.kOv || (r && r.pkOv); if (ov0) M.sheet.__kOv = ov0; }
