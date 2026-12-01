@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HNl/aW+rAStAA/vaSsLHeGLACP4wYb5/UjuJl/+gqDg='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KrLXRvtKvRd1XtsD/ZksxoE3ISr1KSkujQP1ogOpk/Q='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2461,7 +2461,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-01.5';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-01.6';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -15186,15 +15186,24 @@
         var RL_KEY = 'sgRoulette.';
         function rlGet(k) { try { return JSON.parse(localStorage.getItem(RL_KEY + k)); } catch (e) { return null; } }
         function rlSet(k, v) { try { if (v == null) localStorage.removeItem(RL_KEY + k); else localStorage.setItem(RL_KEY + k, JSON.stringify(v)); } catch (e) { /* 저장 공간이 없으면 이 화면에서만 */ } }
-        function rlParse(t) {   // 한 줄에 하나 · 띄어쓰기·쉼표 구분 · @·인스타 주소·중복 자동 정리
-            var out = [], seen = {};
-            String(t || '').split(/[\s,;]+/).forEach(function (w) {
-                w = w.trim().replace(/^https?:\/\//i, '').replace(/^(www\.)?instagram\.com\//i, '').split(/[/?#]/)[0].replace(/^@+/, '').toLowerCase();
-                if (!/^[a-z0-9._]{1,30}$/.test(w) || seen[w]) return;
-                seen[w] = 1; out.push(w);
+        function rlParse(t) {   // 인스타 아이디: 한 줄에 하나 · 띄어쓰기·쉼표 구분 · @·인스타 주소 정리 / 한글(이름 등)이 있는 줄: 쉼표로만 나눠 그대로 참가 · 중복은 자동 정리
+            var out = [], seen = {}, bad = 0;
+            var add = function (w) { if (!w || seen[w]) return; seen[w] = 1; out.push(w); };
+            String(t || '').replace(/\r/g, '').split('\n').forEach(function (line) {
+                if (/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(line)) {   // 한글 이름 등 (오프라인 이벤트·시험용)
+                    line.split(/[,;]+/).forEach(function (w) { w = w.replace(/^\s*@+/, '').replace(/\s+/g, ' ').trim().slice(0, 30); if (w) add(w.toLowerCase()); });
+                    return;
+                }
+                line.split(/[\s,;]+/).forEach(function (w) {
+                    w = w.trim(); if (!w) return;
+                    w = w.replace(/^https?:\/\//i, '').replace(/^(www\.)?instagram\.com\//i, '').split(/[/?#]/)[0].replace(/^@+/, '').toLowerCase();
+                    if (!/^[a-z0-9._]{1,30}$/.test(w)) { bad++; return; }
+                    add(w);
+                });
             });
-            return out;
+            out.bad = bad; return out;
         }
+        function rlShow(p) { return /^[a-z0-9._]+$/.test(p) ? '@' + p : p; }   // 인스타 아이디만 @ 붙임
         function rlRnd(n) { var a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n, x; do { crypto.getRandomValues(a); x = a[0]; } while (x >= lim); return x % n; }   // 치우침 없는 난수
         var rl = null;
         function rlOpen() {
@@ -15248,9 +15257,9 @@
                     h('section', { class: 'rl-stage', 'aria-label': '룰렛' }, E.fig, E.go, E.result),
                     h('section', { class: 'rl-panel' },
                         h('div', { class: 'rl-box' }, h('h2', {}, '1. 참가자 아이디 붙여 넣기'),
-                            h('p', { class: 'rl-note' }, '한 줄에 하나, 또는 띄어쓰기·쉼표로 구분해도 돼요. @, 인스타 주소, 같은 아이디 중복은 자동으로 정리돼요.'),
+                            h('p', { class: 'rl-note' }, '한 줄에 하나, 또는 띄어쓰기·쉼표로 구분해도 돼요. @, 인스타 주소, 같은 아이디 중복은 자동으로 정리돼요. 한글 이름(시험·오프라인 이벤트)은 한 줄에 한 명씩 적어 주세요.'),
                             E.ta,
-                            h('div', { class: 'rl-row' }, btn('명단 만들기', 'rl-apply', function () { rl.shown = null; rl.people = rlParse(E.ta.value); rl.removed = {}; rlSet('ta', E.ta.value); rlPaint(); }, true),
+                            h('div', { class: 'rl-row' }, btn('명단 만들기', 'rl-apply', function () { rl.shown = null; var L = rlParse(E.ta.value); rl.people = L.slice(); rl.removed = {}; rlSet('ta', E.ta.value); rlPaint(); toast(L.length ? '참가자 ' + L.length + '명으로 명단을 만들었어요.' + (L.bad ? ' (아이디로 볼 수 없는 글자 ' + L.bad + '개는 뺐어요)' : '') : '명단에 넣을 아이디·이름이 없어요. 한 줄에 하나씩 적어 주세요.'); }, true),
                                 btn('명단 비우기', 'rl-clear', function () { if (rl.spinning) return; rl.shown = null; E.ta.value = ''; rl.people = []; rl.removed = {}; rlSet('ta', ''); rlPaint(); })),
                             h('label', { class: 'rl-ck' }, E.onlyF, ' 팔로워만 참가 (팔로워 명단에 없는 아이디는 빼고 돌려요)'),
                             h('label', { class: 'rl-ck' }, E.exWin, ' 한 번 당첨된 아이디는 다음 회차에서 빼기'),
@@ -15285,12 +15294,12 @@
             E.list.textContent = '';
             rl.people.forEach(function (p) {
                 var f = !!rl.fSet[p], out = !pl[p];
-                E.list.appendChild(h('li', { class: out ? 'out' : '' }, h('span', { class: 'rl-id' }, '@' + p), won[p] ? h('span', { class: 'rl-tag won' }, '당첨') : null,
+                E.list.appendChild(h('li', { class: out ? 'out' : '' }, h('span', { class: 'rl-id' }, rlShow(p)), won[p] ? h('span', { class: 'rl-tag won' }, '당첨') : null,
                     rl.fN ? h('span', { class: 'rl-tag ' + (f ? 'ok' : 'no') }, f ? '팔로워' : '팔로워 아님') : null,
-                    h('button', { type: 'button', class: 'rl-x', 'data-id': p, 'aria-label': '@' + p + ' ' + (rl.removed[p] ? '다시 넣기' : '빼기') }, rl.removed[p] ? '↺' : '✕')));
+                    h('button', { type: 'button', class: 'rl-x', 'data-id': p, 'aria-label': rlShow(p) + ' ' + (rl.removed[p] ? '다시 넣기' : '빼기') }, rl.removed[p] ? '↺' : '✕')));
             });
             E.wins.textContent = '';
-            rl.wins.forEach(function (w) { E.wins.appendChild(h('li', {}, h('b', {}, '@' + w.id), ' ', h('span', { class: 'rl-small' }, w.t + ' · 참가 ' + w.n + '명 중'))); });
+            rl.wins.forEach(function (w) { E.wins.appendChild(h('li', {}, h('b', {}, rlShow(w.id)), ' ', h('span', { class: 'rl-small' }, w.t + ' · 참가 ' + w.n + '명 중'))); });
             E.noWin.hidden = rl.wins.length > 0;
             E.fInfo.textContent = rl.fN ? rl.fAt + ' 기준 팔로워 ' + rl.fN.toLocaleString('ko-KR') + '명으로 확인하고 있어요. (이 기기에만 저장)' : '⚠ 아직 팔로워 명단이 없어요. 아래에서 followers_1.json을 넣으면 팔로워인지 확인해요. (넣기 전에는 붙여 넣은 아이디 전부 참가)';
             E.go.disabled = rl.spinning || P.length < 1;
@@ -15343,11 +15352,11 @@
             rl.spinning = false;
             var d = new Date(), t = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '. ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
             rl.wins.push({ id: id, t: t, n: n });
-            var E = rl.e; E.rLabel.textContent = rl.wins.length + '번째 당첨'; E.rName.textContent = '@' + id; E.rTime.textContent = t + ' · 참가 ' + n + '명 중'; E.result.hidden = false;
+            var E = rl.e; E.rLabel.textContent = rl.wins.length + '번째 당첨'; E.rName.textContent = rlShow(id); E.rTime.textContent = t + ' · 참가 ' + n + '명 중'; E.result.hidden = false;
             rlPaint();
         }
         function rlCopy() {
-            var txt = ['[사거리인터넷 리그램 이벤트 추첨 결과]'].concat(rl.wins.map(function (w, i) { return (i + 1) + '. @' + w.id + ' (' + w.t + ', 참가 ' + w.n + '명 중)'; }), ['', '붙여 넣은 아이디 ' + rl.people.length + '개 · ' + (rl.fN && rl.onlyF ? '팔로워 확인 기준 ' + rl.fAt : '팔로워 확인 안 함') + ' · 무작위 추첨(crypto)']).join('\n');
+            var txt = ['[사거리인터넷 리그램 이벤트 추첨 결과]'].concat(rl.wins.map(function (w, i) { return (i + 1) + '. ' + rlShow(w.id) + ' (' + w.t + ', 참가 ' + w.n + '명 중)'; }), ['', '붙여 넣은 아이디 ' + rl.people.length + '개 · ' + (rl.fN && rl.onlyF ? '팔로워 확인 기준 ' + rl.fAt : '팔로워 확인 안 함') + ' · 무작위 추첨(crypto)']).join('\n');
             if (!rl.wins.length) { rl.e.copied.textContent = '당첨 기록이 아직 없어요'; return; }
             copyText(txt).then(function (ok) { rl.e.copied.textContent = ok ? '복사했어요' : '복사가 막혔어요. 당첨 기록을 직접 선택해 복사해 주세요'; });
         }
