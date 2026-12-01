@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+S9CIFCDxsXzzku6XNsNX4OMuEhnXU9t7VmNgijFDZA='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HNl/aW+rAStAA/vaSsLHeGLACP4wYb5/UjuJl/+gqDg='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -1945,6 +1945,9 @@
         .pk-tbl tfoot th { font-size: 15.5px; border-bottom: 0; }
         .pk-tbl small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
         .pk-fee { color: #B3261E; font-weight: 800; white-space: nowrap; }
+        .pk-comb { display: inline-flex; align-items: center; margin-left: 8px; min-height: 32px; padding: 3px 10px; border-radius: 999px; border: 1px solid #2E7D32; background: #fff; color: #2E7D32; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; vertical-align: middle; }
+        .pk-comb.on { background: #2E7D32; color: #fff; }
+        @media (pointer: coarse) { .pk-comb { min-height: 40px; } }
         .pk-sts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
         .pk-st { display: inline-flex; flex-direction: column; align-items: flex-start; min-height: 48px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
         .pk-st small { font-size: 12px; color: var(--muted); font-weight: 700; }
@@ -2458,7 +2461,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-01.4';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-01.5';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -12004,7 +12007,7 @@
             var N = pkgNet(D), C = pkgCctv(D), I = pkgIns(D), items = [], rooms = 1;
             if (N) {
                 var x = N.x, multi = /multi/.test(x.c.id); rooms = multi ? Math.max(1, Math.min(500, Math.floor(+pkg.rooms) || 1)) : 1;
-                items.push({ k: 'net', l: (POL_TELCO[x.c.id] || x.c.name) + ' · ' + x.r.n + (rooms > 1 ? ' × 객실 ' + rooms : ''), won: x.r.p * rooms, vat: pkgVatEx(x.c), fee: Math.round(x.r.t * 10000) * rooms, dc: x.r.dc != null ? polComb(x.r) * rooms : null });
+                items.push({ k: 'net', l: (POL_TELCO[x.c.id] || x.c.name) + ' · ' + x.r.n + (rooms > 1 ? ' × 객실 ' + rooms : ''), won: (pkg.comb && x.r.dc != null ? polComb(x.r) : x.r.p) * rooms, vat: pkgVatEx(x.c), fee: Math.round(x.r.t * 10000) * rooms, dc: x.r.dc != null ? polComb(x.r) * rooms : null, p0: x.r.p * rooms, comb: !!(pkg.comb && x.r.dc != null) });
                 var EX = pkgExtras(x.c);
                 EX.forEach(function (o) {
                     var n = pkg.ex[o.id] || 0; if (!n) return;
@@ -12020,11 +12023,11 @@
             var wonIn = 0, unk = false, fee = 0;
             items.forEach(function (it) { fee += it.fee; if (it.won == null) unk = true; else wonIn += it.vat ? Math.round(it.won * 1.1) : it.won; });
             var gd = N && N.x.r.gd && N.x.c.guide[N.x.r.gd] ? N.x.c.guide[N.x.r.gd] : null;
-            return { N: N, C: C, I: I, items: items, wonIn: wonIn, unk: unk, fee: fee, rooms: rooms, gd: gd, dcNet: N && N.x.r.dc != null ? N.x.r.dc * rooms : 0, any: !!(N || C || I) };
+            return { N: N, C: C, I: I, items: items, wonIn: wonIn, unk: unk, fee: fee, rooms: rooms, gd: gd, dcNet: N && N.x.r.dc != null && !pkg.comb ? (N.x.r.p - polComb(N.x.r)) * rooms : 0, any: !!(N || C || I) };
         }
         function pkgStageText(T) { var s = pkg.stage; if (!s) return ''; if (s.st === 'g') return '가이드 ' + won(T.gd ? T.gd[2] : 0) + (T.gd ? ' (' + T.gd[0] + ')' : ''); var v = T.fee - POL_KEEP[s.st - 1]; return s.st + '차 상담 ' + (v > 0 ? won(v) : '지원 없음'); }
         function pkgStageV(T) { var s = pkg.stage; if (!s) return 0; return s.st === 'g' ? (T.gd ? T.gd[2] : 0) : Math.max(0, T.fee - POL_KEEP[s.st - 1]); }
-        function pkgWonTxt(it) { return it.won == null ? '월요금 상담 확인' : '월 ' + (it.won < 0 ? '-' + won(-it.won) : won(it.won)) + (it.vat ? ' (VAT별도 · 포함 ' + won(Math.round(it.won * 1.1)) + ')' : ''); }
+        function pkgWonTxt(it) { return it.won == null ? '월요금 상담 확인' : '월 ' + (it.won < 0 ? '-' + won(-it.won) : won(it.won)) + (it.comb ? ' (휴대폰 결합 · 미결합 ' + won(it.p0) + ')' : '') + (it.vat ? ' (VAT별도 · 포함 ' + won(Math.round(it.won * 1.1)) + ')' : ''); }
         function pkgTelco(T) { var a = []; if (T.N) a.push(POL_TELCO[T.N.x.c.id] || T.N.x.c.name); if (T.C) a.push(T.C.x.c.name); if (T.I && (!T.C || T.I.c.id !== T.C.x.c.id)) a.push(T.I.c.name + ' 보험'); return a.join(' + '); }
         function pkgGoods(T) {   // '인터넷 500M + TV 프리미엄 + 전화 070 AI전화 · CCTV …'
             var a = [], N = T.N;
@@ -12056,7 +12059,7 @@
         function pkgFeeLine(T) {   // 내부용 수수료 (상담 메모 · 접수 메모 수수료 줄에만)
             return won(T.fee) + ' = ' + T.items.filter(function (it) { return it.fee; }).map(function (it) { return (it.k === 'net' ? '인터넷 ' : it.k === 'cctv' ? 'CCTV ' : it.k === 'ins' ? '보험 ' : '') + (it.k === 'ex' ? it.o.l + ' ' + (it.fee > 0 ? '+' : '') : '') + (Math.round(it.fee / 1000) / 10) + '만'; }).join(' + ').replace(/\+ -/g, '- ');
         }
-        function pkgSig() { return JSON.stringify([pkg.car, pkg.sel, pkg.cc, pkg.ins, pkg.ex, pkg.rooms, pkg.stage]); }
+        function pkgSig() { return JSON.stringify([pkg.car, pkg.sel, pkg.cc, pkg.ins, pkg.ex, pkg.rooms, pkg.stage, !!pkg.comb]); }
         function pkgStrip(t) { return String(t == null ? '' : t).split('\n').filter(function (l) { return !PKG_KEYS.some(function (k) { return l.indexOf('■ ' + k) === 0; }); }).join('\n'); }
         function pkgFill(t, T) {   // 상담 메모 양식에 패키지 넣기
             t = pkgStrip(t);
@@ -12167,7 +12170,7 @@
             var sum = T.any ? h('div', { class: 'pk-sum', 'aria-live': 'polite' },
                 h('table', { class: 'pk-tbl' },
                     h('thead', {}, h('tr', {}, h('th', {}, '고른 상품'), h('th', {}, '월요금'), h('th', {}, '수수료'))),
-                    h('tbody', {}, T.items.map(function (it) { return h('tr', {}, h('td', {}, it.l), h('td', {}, pkgWonTxt(it)), it.fee ? h('td', { class: 'pk-fee' }, (it.fee < 0 ? '-' : '') + won(Math.abs(it.fee)), h('small', {}, man(it.fee))) : h('td', { class: 'pk-fee pk-nofee' }, '수수료 없음')); })),
+                    h('tbody', {}, T.items.map(function (it) { return h('tr', {}, h('td', {}, it.l), h('td', {}, pkgWonTxt(it), it.k === 'net' && it.dc != null ? h('button', { type: 'button', class: 'pk-comb' + (it.comb ? ' on' : ''), 'data-act': 'pkg-comb', 'aria-pressed': it.comb ? 'true' : 'false', title: it.comb ? '눌러서 미결합 요금으로' : '휴대폰 결합 할인 요금으로 보기 (월 -' + won(it.p0 - it.dc) + ')', onclick: function () { pkg.comb = !pkg.comb; pkgTouch(); } }, it.comb ? '✔ 휴대폰 결합 요금' : '📱 결합 요금으로') : null), it.fee ? h('td', { class: 'pk-fee' }, (it.fee < 0 ? '-' : '') + won(Math.abs(it.fee)), h('small', {}, man(it.fee))) : h('td', { class: 'pk-fee pk-nofee' }, '수수료 없음')); })),
                     h('tfoot', {}, h('tr', {}, h('th', {}, '합계'), h('th', {}, '월 ' + won(T.wonIn) + (T.items.some(function (it) { return it.vat; }) ? ' (VAT 포함)' : '') + (T.unk ? ' + 확인 항목' : ''), T.dcNet ? h('small', {}, '휴대폰 결합 시 인터넷 월 -' + won(T.dcNet) + ' → 월 ' + won(T.wonIn - T.dcNet)) : null), h('th', { class: 'pk-fee' }, won(T.fee), h('small', {}, man(T.fee)))))),
                 h('div', { class: 'pk-sts' }, stBtn(1, '1차 상담', T.fee - POL_KEEP[0]), stBtn(2, '2차 상담', T.fee - POL_KEEP[1]), stBtn(3, '3차 상담', T.fee - POL_KEEP[2]), T.gd ? stBtn('g', '가이드(최대) · ' + T.gd[0], T.gd[2]) : null),
                 h('p', { class: 'pk-help' }, '1·2·3차 = 패키지 수수료 합계에서 22.5만 · 17.5만 · 12.5만 남기고 · 짚은 금액은 상담 메모 오퍼와 고객 사은품에 들어가요' + (T.N && /multi/.test(T.N.x.c.id) ? ' · KT 멀티룸 요금·수수료는 부가세 포함 금액' : '') + (T.unk ? ' · 월요금이 단가표에 없는 추가 정책은 합계에서 빠졌어요(상담 확인)' : '')),
