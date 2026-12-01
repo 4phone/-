@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MzxVhe3/xr5QhZSH0jviwaQAABX66f+blStMZzety/Q='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gH/BAK3dz+/l9Djk5BV/nedsDs4wA6P5VBkBB7JdBpY='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2482,7 +2482,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-01.14';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-01.15';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -10494,20 +10494,26 @@
             return l.slice().sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; })[0];
         }
         var CI_BEFORE = 60000, CI_AFTER = 600000, CI_WAIT = 660000;   // 착신 대조: 버튼 누르기 1분 전 ~ 10분 뒤에 온 전화 · 11분 지나도 없으면 '통화 없음' (11-11.2: 3분 → 10분 · 페이지 보다가 나중에 거는 손님)
-        function ibRcvNorm(l) { return (Array.isArray(l) ? l : []).filter(function (r) { return r && typeof r.id === 'string' && typeof r.t === 'number' && typeof r.ph === 'string'; }).map(function (r) { return { id: r.id.slice(0, 40), t: r.t, ph: r.ph.slice(0, 12), n4: typeof r.n4 === 'string' ? r.n4.replace(/\D/g, '').slice(-4) : '' }; }).sort(function (a, b) { return a.t - b.t; }); }
+        function ibRcvNorm(l) { return (Array.isArray(l) ? l : []).filter(function (r) { return r && typeof r.id === 'string' && typeof r.t === 'number' && typeof r.ph === 'string'; }).map(function (r) { return { id: r.id.slice(0, 40), t: r.t, ph: r.ph.slice(0, 12), n4: typeof r.n4 === 'string' ? r.n4.replace(/\D/g, '').slice(-4) : '', phone: typeof r.phone === 'string' ? r.phone.slice(0, 20) : '', ctn: typeof r.ctn === 'string' ? r.ctn.slice(0, 80) : '' }; }).sort(function (a, b) { return a.t - b.t; }); }
         function ibRcvAll(items, legacy) {   // 착신 기록: 목록 줄(종류 rcv · 미인입·테스트 표시한 것은 빼고) + 예전 방식(11-05.2 첫 시험)
             return ibRcvNorm((legacy || []).concat(items.filter(function (x) { var m = ibMark(x); return x.kind === 'rcv' && m !== 'no' && m !== 'test' && m !== 'nc'; })));
         }
         function ibPhNorm(l) { return (Array.isArray(l) ? l : []).filter(function (p) { return p && typeof p.ph === 'string'; }).map(function (p) { return { ph: p.ph.slice(0, 12), since: Number(p.since) || 0, st: typeof p.st === 'string' ? p.st.slice(0, 20) : '' }; }); }
         function ibCiSince() { var t = 0; ib.phones.forEach(function (p) { if (p.since && (!t || p.since < t)) t = p.since; }); return t; }   // 착신 휴대폰을 처음 연결한 시각 (그 전 기록은 대조하지 않음)
+        function ibKnownCust(r) {   // 이미 아는 사람이 건 전화: 가입 장부 번호 · 구글 연락처에 저장된 이름(가망·미쇼 연락처는 아직 고객 아님)
+            var d = digitsOnly(r && r.phone || ''); if (d.length < 9) return false;
+            if (ibRegPh()[d]) return true;
+            var n = String(r.ctn || '').trim(); return !!n && !/^(가망|미쇼)/.test(n);
+        }
         function ibAutoMap(items, rcv, out) {   // 자동 표시: 착신 대조(통화 확인·통화 없음) + PC에서 누른 전화 · 모바일에서 3분 안에 다시 누른 전화
             items = items || ib.items; rcv = rcv || ibRcvAll(ib.items, ib.rcvOld || []); out = out || {};   // 미인입·테스트 표시를 바로 반영
             var a = Object.create(null), lastM = -1e15, since = ibCiSince(), now = Date.now(), used = Object.create(null), mt = Object.create(null);
             var ps = items.slice().sort(function (p, q) { return p.t - q.t; });
-            if (since) ps.forEach(function (x) {   // 버튼 하나에 전화 하나씩 (시각이 가장 가까운 앞 순서대로)
-                if (x.kind !== 'call' || x.t < since - CI_BEFORE) return;
-                var m0 = ibMark(x); if (m0 === 'test' || m0 === 'no' || m0 === 'nc') return;
-                for (var i = 0; i < rcv.length; i++) { var r = rcv[i]; if (used[r.id]) continue; if (r.t > x.t + CI_AFTER) break; if (r.t >= x.t - CI_BEFORE) { used[r.id] = x.id; mt[x.id] = r; break; } }
+            var clk = ps.filter(function (x) { if (x.kind !== 'call') return false; var m0 = ibMark(x); return m0 !== 'test' && m0 !== 'no' && m0 !== 'nc'; });
+            if (since) clk.forEach(function (x, ci) {   // 버튼 하나에 전화 하나씩 (시각이 가장 가까운 앞 순서대로 · 다음 버튼보다 늦게 온 전화는 다음 버튼 몫)
+                if (x.t < since - CI_BEFORE) return;
+                var nxT = ci + 1 < clk.length ? clk[ci + 1].t : Infinity;
+                for (var i = 0; i < rcv.length; i++) { var r = rcv[i]; if (used[r.id] || ibKnownCust(r)) continue; if (r.t >= nxT && r.t > x.t + 15000) continue; if (r.t > x.t + CI_AFTER) break; if (r.t >= x.t - CI_BEFORE) { used[r.id] = x.id; mt[x.id] = r; break; } }
             });
             ps.forEach(function (x) {
                 if (x.kind !== 'call' || ibMark(x) === 'test') return;
