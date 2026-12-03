@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Qc06ShFjXMr1MhnTV9Tm5O8Kdgf79Ku59179JTURqN8='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MG+xsbIdwRPriutWydEv8DIFefy4c8Y/nakio1AH5eY='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2483,7 +2483,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-03.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-03.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -9444,6 +9444,8 @@
             if (!ibMemoOn() || !driveOn() || !fresh || !fresh.length) return false;
             var now = Date.now(), rc = fresh.filter(function (x) { return x.kind === 'rcv' && x.t && now - x.t < 10 * 60000 && ibCallForMe(x) && !ibMemoWhy(x); });   // 010 등 휴대폰 + 연락처·가입 장부에 없는 번호만
             if (rc.length) { ibRcvMemo(rc[0]); return true; }   // 실제로 전화가 옴 → 그 휴대폰 담당 직원 화면에 상담하기 + 상담 메모 + 번호
+            var kk = fresh.filter(function (x) { return x.kind === 'kakao' && x.t && now - x.t < 10 * 60000 && ibCallForMe(x); });
+            if (kk.length && !fresh.some(function (x) { return x.kind === 'call' && x.t > kk[0].t && now - x.t < 10 * 60000; })) { ibKakaoMemo(kk[0]); return true; }   // 12-03.2: 카톡 버튼 (뒤에 전화 버튼을 또 눌렀으면 전화 쪽으로)
             if (ibCiSince()) return false;   // 착신 휴대폰을 연결했으면 버튼만 누른 기록으로는 열지 않음 (전화가 실제로 오면 열림)
             var calls = fresh.filter(function (x) { return x.kind === 'call' && x.t && now - x.t < 10 * 60000 && ibCallForMe(x); });
             if (!calls.length) return false;
@@ -9452,6 +9454,21 @@
             else if (!was) clMemoOpen();
             setTimeout(function () { toast('📞 전화 인입: ' + calls[0].label + ' — 상담 메모를 ' + (writing ? '펼쳤어요 (적던 내용은 그대로)' : '열었어요') + '. 통화하면서 바로 적어 주세요.'); }, 80);
             return true;
+        }
+        function ibKakaoMemo(x) {   // 12-03.2: 홈페이지 카톡상담 버튼 → 상담 메모 열기 + 인입경로 '카카오톡' (적던 상담이 있으면 펼치기만, 경로는 안 바꿈)
+            var M = cl.memo, was = !!(M && M.open), writing = !!(M && M.P && clMemoSheet() && clHasText(clMemoSheet(), M.P.values()));
+            if (was && M.min) { clMemoStash(); M.min = false; M.built = ''; clMemoPaint(); }
+            else if (!was) clMemoOpen();
+            var tries = 0, fill = function () {
+                var MM = cl.memo, s = clMemoSheet(), P = MM && MM.P;
+                if (!P || !s) { if (++tries < 40) setTimeout(fill, 250); return; }
+                if (writing) return;
+                if (P.mzSet) P.mzSet('r', 'k');
+                var rc = s.cols.filter(function (c) { return String(c.l || '').replace(/\s/g, '') === '유입경로'; })[0], el = rc && P.inputs ? P.inputs[rc.k] : null;
+                if (el && !el.value.trim()) { el.value = '카카오톡'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+            };
+            setTimeout(fill, 120);
+            setTimeout(function () { toast('💬 카카오톡 인입: ' + (x.label || '카톡상담') + ' — 상담 메모를 ' + (writing ? '펼쳤어요 (적던 내용은 그대로)' : '열었어요 · 인입경로 카카오톡') + '. 카톡 채팅을 확인해 주세요.'); }, 80);
         }
         function ibRcvMemo(x) {   // 착신 전화: 상담하기 화면 + 상담 메모(적던 상담은 탭으로) + 연락처에 번호 · 경로 표시
             var ph = x.phone ? mfPhone(x.phone) : '';
@@ -15612,7 +15629,7 @@
                 var v = {};
                 if (r.v && typeof r.v === 'object') Object.keys(r.v).slice(0, 40).forEach(function (k) { if ((CL_KEY.test(k) || (r.ty === 'sec' && k === 't')) && typeof r.v[k] === 'string' && r.v[k] !== '') v[k] = r.v[k].slice(0, 3000); });
                 var o = { id: id, sh: r.sh, ty: r.ty, o: num(r.o), v: v, u: num(r.u), by: str(r.by, 20) }; if (num(r.ct)) o.ct = num(r.ct);
-                if (r.ty === 'row') { o.st = okSt[r.st] ? r.st : 'n'; if (str(r.rc, 40)) o.rc = str(r.rc, 40); if (/^\d{4}-\d{2}-\d{2}$/.test(String(r.rcd || ''))) o.rcd = String(r.rcd); if (/^(ok|fail|cust)$/.test(String(r.ctp || ''))) o.ctp = r.ctp; if (/^[sgj-][abcde-][xuo-]([oc-][ny-][hpne-][qwv-])?$/.test(String(r.mz || '')) && !/^-+$/.test(r.mz)) o.mz = r.mz; if (str(r.ai, 400)) o.ai = str(r.ai, 400); if (r.aiA === 1) o.aiA = 1; }   // ai: 🤖 AI 통화 요약 번호 · aiA: AI가 자동으로 만든 줄   // rc: 자동으로 만든 재케어 일정 · rcd: 그때의 등록 날짜
+                if (r.ty === 'row') { o.st = okSt[r.st] ? r.st : 'n'; if (str(r.rc, 40)) o.rc = str(r.rc, 40); if (/^\d{4}-\d{2}-\d{2}$/.test(String(r.rcd || ''))) o.rcd = String(r.rcd); if (/^(ok|fail|cust)$/.test(String(r.ctp || ''))) o.ctp = r.ctp; if (/^[sgj-][abcde-][xuo-]([oc-][ny-][hpnke-][qwv-])?$/.test(String(r.mz || '')) && !/^-+$/.test(r.mz)) o.mz = r.mz; if (str(r.ai, 400)) o.ai = str(r.ai, 400); if (r.aiA === 1) o.aiA = 1; }   // ai: 🤖 AI 통화 요약 번호 · aiA: AI가 자동으로 만든 줄   // rc: 자동으로 만든 재케어 일정 · rcd: 그때의 등록 날짜
                 if (CL_HEX.test(String(r.c || ''))) o.c = String(r.c);
                 var cc = hexMap(r.cc), fc = hexMap(r.fc); if (cc) o.cc = cc; if (fc) o.fc = fc;
                 out.rows.push(o);
@@ -15986,10 +16003,10 @@
         var MZ_K = [['u', '카톡 미사용', 30], ['x', '카톡 프로필 없음', 20], ['o', '카톡 프로필 있음', -10]];   // 11-26.5: 미사용이 가장 높음
         var MZ_T = [['o', '한 통신사만 물어봄', 15], ['c', '타통신사 물어봄 · 비교', -5]];   // 11-30.2: 한 통신사만 물어보면 미쇼 가능성 ↑ (대표님)
         var MZ_M = [['n', '실금액 언급 안 함', 20], ['y', '실금액 언급 함', -5]];   // 11-30.2: 실금액을 말 안 하면 미쇼 가능성 ↑
-        var MZ_R = [['h', '홈페이지', 0], ['p', '우편', 0], ['n', '네이버', 0], ['e', '기타', 0]];   // 인입경로: 기록만 (% 계산 안 함)
+        var MZ_R = [['h', '홈페이지', 0], ['p', '우편', 0], ['n', '네이버', 0], ['k', '카카오톡', 0], ['e', '기타', 0]];   // 12-03.2: 카카오톡 추가   // 인입경로: 기록만 (% 계산 안 함)
         var MZ_S = [['q', '바로 답', -5], ['w', '뜸 들임', 10], ['v', '대답 회피', 25]];
         var MZ_ALL = [['l', MZ_L], ['a', MZ_A], ['k', MZ_K], ['t', MZ_T], ['m', MZ_M], ['s', MZ_S]];   // % 계산 항목 (인입경로 r 은 빼고)
-        var MZ_RX = /^[sgj-][abcde-][xuo-]([oc-][ny-][hpne-][qwv-])?$/;   // 줄 저장 r.mz: 위치·연령·카톡 + (통신사·실금액·경로·대답)
+        var MZ_RX = /^[sgj-][abcde-][xuo-]([oc-][ny-][hpnke-][qwv-])?$/;   // 줄 저장 r.mz: 위치·연령·카톡 + (통신사·실금액·경로·대답)
         function mzParse(z) { z = MZ_RX.test(String(z || '')) ? String(z) : '---'; if (z.length === 3) z += '----'; return { l: z.charAt(0), a: z.charAt(1), k: z.charAt(2), t: z.charAt(3), m: z.charAt(4), r: z.charAt(5), s: z.charAt(6), z: z }; }
         function mzJoin(m) { return m.l + m.a + m.k + m.t + m.m + m.r + m.s; }
         function mzPct(m) {
@@ -16143,6 +16160,7 @@
                 h('div', { class: 'mz-two' }, mzRow('인입경로', 'r', MZ_R), mzRow('대답', 's', MZ_S)),
                 mzRow('연령·성별', 'a', MZ_A), kakaoEl, mzRow('카톡 확인', 'k', MZ_K), mzRow('통신사 문의', 't', MZ_T), mzRow('실금액 언급', 'm', MZ_M), pctEl);
             mzPaint();
+            P.mzSet = function (key, code) { var m = mzParse(P.mz); if (m[key] === code) return; m[key] = code; P.mz = mzJoin(m); mzPaint(); };   // 12-03.2: 카톡 인입 → 인입경로 자동
             box._paint = paint; return box;
         }
         function msList() {   // 상담 리스트 [🚫 미쇼 의심 번호]: 저장된 번호 목록 · 찾기 · 복사 · (대표) 삭제
