@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I8+IiMIGQdDKLMEbNPokz7VWh2LcwZSQy8XEkPzb7cg='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fXHh/C1QtNqPw5U73kInO/dLuTF/O7YipMGb5Jm2mk8='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2532,7 +2532,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-03.4';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-03.5';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -11186,7 +11186,10 @@
         }
 
         /* ---------- 홈페이지 인입: 고객이 어떤 경로로 홈페이지에 들어왔는지 ---------- */
-        function vsFresh() { return { pv: 'day', items: null, at: 0, err: '', busy: false, grp: 'all', tab: 'day', mode: 'list', calView: null, calData: null, prev: null, prevKey: '', prevBusy: false }; }
+        var vsMem = Object.create(null);   // 12-03.5: 기간별로 마지막에 받은 목록
+        function vsMemKey(pv) { return typeof pv === 'object' ? JSON.stringify(pv) : String(pv); }
+        function vsMemShow() { var mm = vsMem[vsMemKey(vs.pv)]; vs.items = mm ? mm.items.slice() : null; vs.at = mm ? mm.at : 0; }
+        function vsFresh() { vsMem = Object.create(null); return { pv: 'day', items: null, at: 0, err: '', busy: false, grp: 'all', tab: 'day', mode: 'list', calView: null, calData: null, prev: null, prevKey: '', prevBusy: false }; }
         var vs = vsFresh();
         function vsOk(x) { return x && typeof x.t === 'number' && typeof x.src === 'string'; }
         function vsNorm(x) { var src0 = String(x.src).slice(0, 30); if (!/구글/.test(src0) && /[?,](gclid|gbraid|wbraid|gad_source|gad_campaignid|gclsrc|dclid)(,|$|\s)/.test(String(x.page || ''))) src0 = '구글 광고';
@@ -11202,6 +11205,7 @@
                 vs.busy = false; vs.err = ''; vs.at = Date.now();
                 if (vs.pv !== pv) { vsLoad(); return; }   // 그사이 기간을 바꿨으면 다시
                 vs.items = o.items.slice().reverse();      // 최근 것부터
+                vsMem[vsMemKey(pv)] = { items: vs.items, at: vs.at };   // 12-03.5
                 if (state.view === 'calls') render();
             }, function (e) { if (mine !== vs) return; vs.busy = false; vs.err = driveErrText(e); if (state.view === 'calls') render(); });
         }
@@ -11355,14 +11359,14 @@
         function vsAd(x) { return x.src === '구글 광고' || x.src === '네이버 광고' || !!x.ad; }
         function vsTabGo(k) {
             if (k === 'cal') { vs.mode = 'cal'; vs.tab = 'cal'; render(); vsCalLoad(false); return; }
-            vs.mode = 'list'; vs.tab = k; vs.pv = k === 'yd' ? vsYdRange() : k; vs.items = null; vs.err = ''; vs.busy = false; render(); vsLoad();
+            vs.mode = 'list'; vs.tab = k; vs.pv = k === 'yd' ? vsYdRange() : k; vsMemShow(); vs.err = ''; vs.busy = false; render(); vsLoad();   // 12-03.5: 받은 적 있으면 바로
         }
         function vsPickDay(d) {   // 달력에서 날짜를 누름 → 그 날 자세히
             var today = vsDay0(new Date()), dd = vsDay0(d);
             if (dd.getTime() === today.getTime()) { vsTabGo('day'); return; }
             var y = new Date(today); y.setDate(y.getDate() - 1);
             if (dd.getTime() === y.getTime()) { vsTabGo('yd'); return; }
-            vs.mode = 'list'; vs.tab = 'pick'; vs.pv = vsDayRange(dd); vs.items = null; vs.err = ''; vs.busy = false; render(); vsLoad();
+            vs.mode = 'list'; vs.tab = 'pick'; vs.pv = vsDayRange(dd); vsMemShow(); vs.err = ''; vs.busy = false; render(); vsLoad();   // 12-03.5
         }
         /* 어제 기록(하루 한 번 받아 둠): 오늘 화면의 '어제 같은 시각까지' 비교용 */
         function vsPrevLoad() {
