@@ -273,9 +273,9 @@
         .hl-card { flex: 0 0 var(--hl-w, 180px); aspect-ratio: 232 / 385; display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid #E7DCC2; border-radius: 16px; box-shadow: 0 10px 24px rgba(122,88,24,0.10); overflow: hidden; text-align: left; transition: transform .3s, border-color .3s; }
         .hl-card:hover { transform: translateY(-4px); border-color: #C9A962; }
         .hl-top { aspect-ratio: 1 / 1; display: flex; flex-direction: column; padding: 14px; box-sizing: border-box; background: radial-gradient(110% 80% at 85% 0%, rgba(201,169,98,0.22), rgba(201,169,98,0) 60%), linear-gradient(160deg, #F2F7F6 0%, #E3EEEC 100%); }
-        .hl-r1 { display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .hl-r1 { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 6px; }
         .hl-st { font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 3px 8px; white-space: nowrap; border: 1px solid; }
-        .hl-mon { font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 3px 7px; white-space: nowrap; color: #134047; background: #FFFFFF; border: 1px solid #B9D6D1; }   /* 접수 월 (예: 11월) */
+        .hl-mon { font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 3px 7px; white-space: nowrap; color: #134047; background: #FFFFFF; border: 1px solid #B9D6D1; }   /* 오늘 날짜 (예: 12월 04일 · 밤 11시부터 다음 날) */
         @media (max-width: 380px) { .hl-r1 { gap: 4px; } .hl-mon, .hl-st { font-size: 9.5px; padding: 2px 6px; } }   /* 아주 좁은 휴대폰: 월 · 진행 두 칸이 한 줄에 들어가게 */
         .hl-st.sch { color: #9A5B00; background: #FFF1D6; border-color: #F1C77A; }
         .hl-st.wait { color: #1F5A5E; background: #E6F1EF; border-color: #B9D6D1; }
@@ -4398,9 +4398,13 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
         function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
         function mon(x) { return typeof x.m === 'string' ? x.m : typeof x.d === 'string' ? x.d.slice(0, 7) : ''; }   // 서버 버전에 따라 월(m) 또는 날짜(d) → 월만 사용
         function ok(x) { return x && /^\d{4}-\d{2}$/.test(mon(x)) && typeof x.nm === 'string' && x.nm.indexOf('○') > 0 && CAR.hasOwnProperty(x.car) && ST.hasOwnProperty(x.st); }
-        function card(x) {   // 날짜는 보내지 않고 장부의 '월'만 (예: 10월) → 카드 위에 '11월'처럼 표시
+        function today() {   // 12-04: 장부와 상관없이 오늘 날짜 (한국 시각 · 밤 11시부터는 다음 날) 예: '12월 04일'
+            var k = new Date(Date.now() + 9 * 3600000 + 3600000);   // 한국 시각 + 1시간 → 23시가 다음 날 0시
+            return (k.getUTCMonth() + 1) + '월 ' + ('0' + k.getUTCDate()).slice(-2) + '일';
+        }
+        function card(x) {   // 카드 위 날짜 = 오늘 날짜 (장부의 월은 쓰지 않음)
             var c = el('div', 'hl-card'), top = el('div', 'hl-top'), r1 = el('div', 'hl-r1'), car = SHORT[x.car] || x.car;
-            r1.appendChild(el('span', 'hl-mon', (+mon(x).slice(5)) + '월'));   // 접수 월 (장부의 월)
+            r1.appendChild(el('span', 'hl-mon', today()));
             r1.appendChild(el('span', 'hl-st ' + x.st, ST[x.st]));
             var cw = el('div', 'hl-car'), lg = el('span', 'hl-lg', car); lg.style.background = CAR[x.car]; cw.appendChild(lg);
             top.appendChild(r1); top.appendChild(cw);
@@ -4438,6 +4442,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             if (meta && j.at) { var at = new Date(+j.at); meta.textContent = ''; meta.appendChild(el('i')); meta.appendChild(document.createTextNode((at.getMonth() + 1) + '월 ' + at.getDate() + '일 ' + ('0' + at.getHours()).slice(-2) + ':' + ('0' + at.getMinutes()).slice(-2) + ' 업데이트')); }
             sec.hidden = false;
             flow();
+            setInterval(function () { var t = today(); [].forEach.call(track.querySelectorAll('.hl-mon'), function (e) { if (e.textContent !== t) e.textContent = t; }); }, 30000);   // 켜 둔 채 밤 11시가 지나면 모든 카드(흐르는 복사본 포함) 날짜도 바뀜
         }
         var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
         window.sgTeamUrl().then(function (u) {
