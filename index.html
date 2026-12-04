@@ -694,6 +694,8 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
         .sg-kwchip { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 18px; padding: 8px 14px; border-radius: 999px; background: rgba(243,223,168,0.14); border: 1px solid rgba(243,223,168,0.45); color: #F4FAF8; font-size: 17px; font-weight: 500; letter-spacing: -0.02em; word-break: keep-all; }
         .sg-kwchip b { color: #F3DFA8; font-weight: 800; }
         .sg-kwchip-ic { font-size: 15px; }
+        .sg-kwchip-long .sg-kwchip-all { display: none; }
+        @media (max-width: 360px) { .sg-kwchip-all { display: none; } }
         .sg-ctas .sg-kwgo { border-color: rgba(243,223,168,0.6); color: #F3DFA8; }
         @media (max-width: 950px) { .sg-kwchip { font-size: 14px; padding: 6px 12px; margin-bottom: 12px; } }
         .sg-desc { margin: 14px 0 0 0; font-size: 17.5px; line-height: 1.7; color: rgba(244,250,248,0.74); }
@@ -1656,7 +1658,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
                     var NET = /인터넷|티비|tv|iptv|와이파이|wifi|기가|광랜|결합/;
                     var RENT = /정수기|렌탈|렌털|비데|안마의자|공기청정기|연수기|매트리스|구독|냉장고|세탁기|건조기|에어컨|식기세척기|음식물처리기|청소기/;
                     /* 우리 등록 키워드의 뒤 키워드 25가지 — 이걸 떼면 남는 앞말이 곧 지역 */
-                    var SUFX = ['인터넷현금사은품', '인터넷비교사이트', '인터넷가입혜택', '인터넷신규가입', '인터넷설치현금', '인터넷와이파이', '인터넷현금지원', 'lgu+인터넷', '인터넷지원금', '인터넷사은품', '스카이라이프', 'lg헬로비전', 'kt인터넷', 'sk인터넷', '인터넷가격', '인터넷가입', '인터넷변경', '인터넷비교', '인터넷설치', '인터넷신청', '인터넷요금', '인터넷티비', '인터넷현금', '인터넷tv', '인터넷'];
+                    var SUFX = ['인터넷현금사은품', '인터넷비교사이트', '인터넷가입혜택', '인터넷신규가입', '인터넷설치현금', '인터넷와이파이', '인터넷현금지원', 'lgu+인터넷', 'lgu인터넷', '인터넷지원금', '인터넷사은품', '스카이라이프', 'lg헬로비전', 'kt인터넷', 'sk인터넷', '인터넷가격', '인터넷가입', '인터넷변경', '인터넷비교', '인터넷설치', '인터넷신청', '인터넷요금', '인터넷티비', '인터넷현금', '인터넷tv', '인터넷'];
                     var NOTPLACE = /^(가게|매장|아파트|원룸|빌라|오피스텔|사무실|사업장|상가|가정|가정용|집|우리집|기가|광|초고속|무선|유선|저렴한|싼|최저가|추천)$/;
                     var cut = function (s) { for (var i = 0; i < SUFX.length; i++) if (s.length > SUFX[i].length && s.slice(-SUFX[i].length) === SUFX[i]) return s.slice(0, -SUFX[i].length); return ''; };
                     var kb = key ? cut(key) : '';           /* 등록 키워드 앞말 */
@@ -1668,20 +1670,24 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
                     var car = /kt스카이|스카이라이프|스카이/.test(n) ? ['스카이', 'KT스카이라이프'] : /헬로/.test(n) ? ['헬로', 'LG헬로비전'] : /알뜰/.test(n) ? ['알뜰', '알뜰인터넷'] :
                         /(^|[^a-z])kt|케이티|올레/.test(n) ? ['KT', 'KT'] : /lg|엘지|유플|u\+/.test(n) ? ['LG', 'LG U+'] : /skb|skt|(^|[^a-z])sk|에스케이|브로드밴드/.test(n) ? ['SK', 'SK브로드밴드'] : null;
                     /* 지역 찾기 */
-                    var STRIP = /인터넷|티비|iptv|tv|와이파이|wifi|가입|신청|설치|이사|이전|변경|해지|재약정|약정|요금제|요금|비교|추천|지원금|지원|현금|사은품|상품권|혜택|최대|많이|많은|주는곳|주는|싼곳|싼|저렴한|저렴|싸게|가격|업체|대리점|판매점|매장|가게|사무실|사업장|사업자|상가|식당|음식점|카페|미용실|학원|소호|씨씨티비|보안카메라|포스기|키오스크|카드단말기|카드기|단말기|사이트|추가|결합|할인|속도|기가|광랜|kt스카이라이프|스카이라이프|스카이|헬로비전|헬로|브로드밴드|유플러스|u\+|skb|skt|sk|kt|lg|엘지|케이티|에스케이|올레|알뜰|통신사|휴대폰|핸드폰|전화|가정용|가정|원룸|아파트|빌라|오피스텔|신규|당일|무료|최저|최고|1위|순위|후기|이벤트|전국|지역|근처|동네|우리|정수기|렌탈|렌털|가전|구독|비데|안마의자|공기청정기|연수기|매트리스|냉장고|김치냉장고|세탁기|건조기|에어컨|식기세척기|음식물처리기|청소기|코웨이|쿠쿠|매직|청호|교원|웰스|삼성|바디프렌드|세라젬|[0-9a-z+]/g;
+                    var STRIP = /인터넷|티비|iptv|tv|와이파이|wifi|가입|신청|설치|이사|이전|변경|해지|재약정|약정|요금제|요금|비교|추천|지원금|지원|현금|사은품|상품권|혜택|최대|많이|많은|주는곳|주는|싼곳|싼|저렴한|저렴|싸게|가격|업체|대리점|판매점|매장|가게|사무실|사업장|사업자|상가|식당|음식점|카페|미용실|학원|소호|씨씨티비|보안카메라|포스기|키오스크|카드단말기|카드기|단말기|사이트|추가|결합|할인|속도|기가|메가|광랜|kt스카이라이프|스카이라이프|스카이|헬로비전|헬로|브로드밴드|유플러스|u\+|skb|skt|sk|kt|lg|엘지|케이티|에스케이|올레|알뜰|통신사|휴대폰|핸드폰|전화|가정용|가정|원룸|아파트|빌라|오피스텔|신규|당일|무료|최저|최고|1위|순위|후기|이벤트|전국|지역|근처|동네|우리|정수기|렌탈|렌털|가전|구독|비데|안마의자|공기청정기|연수기|매트리스|냉장고|김치냉장고|세탁기|건조기|에어컨|식기세척기|음식물처리기|청소기|코웨이|쿠쿠|매직|청호|교원|웰스|삼성|바디프렌드|세라젬|[a-z+]|[0-9](?![0-9]*(동|가|리))/g;   /* 12-04: 역곡1동·광복동2가·창선1리의 숫자는 남김 */
                     var METRO = '서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주';
                     var STOP = /^(자동|이동|변동|연동|공동|행동|작동|활동|구동|가동|운동|가구|도구|요구|연구|친구|입구|출구|기구|즉시|동시|표시|다시|당시|정면|전면|측면|화면|방문|단독|개통|문의|상담|어디|제일|가장|좋은|좋은곳|잘하는곳|싼데|빠른|빠르게|바로|오늘|내일|지금|정보|방법|견적|어떻게|어디가|어디서|좋아요|만원|얼마)$/;
                     var TOWN = /^(검단|송도|청라|영종|분당|판교|일산|동탄|광교|위례|평촌|산본|미사|다산|운정|별내|마곡|김포한강|영통|수지|기흥|배곧|목동|상계|중계|잠실|강남|강북|강서|강동|신도림|구월|부평|계양|주안|연수|와동|고잔|선부|초지|원곡|본오|사동|상록|단원|초월|경안|역동|중대|탄벌|퇴촌|도척|곤지암|태전|능평|쌍령|남한산성|남종|문형|오포|신현|양벌|고산|장지|송정|목현|직동)$/;
                     var CITY = '수원|성남|고양|용인|부천|안산|안양|화성|평택|시흥|김포|광명|군포|하남|오산|이천|의정부|남양주|파주|구리|청주|천안|전주|포항|창원|김해|구미|제주|광주';
                     var findReg = function (src) {   /* 손님이 친 검색어: 지역 모양일 때만 */
+                        /* 12-04: 우리 뒤 키워드(인터넷·KT인터넷…)만 떼면 남는 게 동네 모양이면 그대로 (광지원리·삼성당리·창선1리·해운대구가 잘리지 않게) */
+                        var r0 = cut(String(src || '').toLowerCase().replace(/\s+/g, ''));
+                        if (r0 && /^[가-힣][가-힣0-9]{0,8}(시|군|구|동|읍|면|리|[0-9]가)$/.test(r0) && !STOP.test(r0) && !/^([가-힣]{2}(북|남)도|[가-힣]{2}특별자치[도시]|[가-힣]{2}(특별|광역)시|경기도)./.test(r0)) { var n0 = nice(r0); if (n0 && !(n0 === r0 && new RegExp('^(' + METRO + ')').test(r0))) return n0; }
                         var r = String(src || '').toLowerCase().replace(/\s+/g, '').replace(STRIP, ''), reg = '', m, c2;
                         if (!r) return '';
+                        r = r.replace(/^(충청|경상|전라)(북|남)도/, function (x, a1, a2) { return a1.charAt(0) + a2; }).replace(/^(강원|전북|제주)특별자치도/, '$1').replace(/^세종특별자치시/, '세종');   /* 12-04: 충청북도→충북 … */
                         if ((m = new RegExp('^경기(?:도)?(' + CITY + ')시?(.*)$').exec(r))) { reg = '경기 ' + m[1]; if (/^[가-힣]{1,6}(구|동|읍|면|리)$/.test(m[2]) || TOWN.test(m[2])) reg += ' ' + m[2]; }
-                        else if ((m = new RegExp('(' + METRO + ')(특별시|광역시|특별자치시|특별자치도|도)?(.*)$').exec(r))) { var rest = m[3]; if (m[2] === '도' && !/^(경기|강원|제주)$/.test(m[1])) rest = '도' + rest; reg = m[1] + (((/^[가-힣]{1,6}(시|군|구|동|읍|면)$/.test(rest) || TOWN.test(rest)) && !STOP.test(rest)) ? ' ' + rest : ''); }
+                        else if ((m = new RegExp('^(' + METRO + ')(특별시|광역시|특별자치시|특별자치도|도)?(.*)$').exec(r))) {   /* 12-04: 맨 앞에서만 (해운대구→대구·동인천→인천 오판 막기) */ var rest = m[3]; if (m[2] === '도' && !/^(경기|강원|제주)$/.test(m[1])) rest = '도' + rest; reg = m[1] + (((/^[가-힣]{1,6}(시|군|구|동|읍|면)$/.test(rest) || TOWN.test(rest)) && !STOP.test(rest)) ? ' ' + rest : ''); }
                         else if ((c2 = new RegExp('^(' + CITY + ')시?([가-힣]{1,4}(구|동|읍|면))$').exec(r))) reg = c2[1] + ' ' + c2[2];
                         else if ((c2 = new RegExp('^(' + CITY + ')시?(.+)$').exec(r)) && TOWN.test(c2[2])) reg = c2[1] + ' ' + c2[2];
                         else if (new RegExp('^(' + CITY + ')시?$').test(r)) reg = r.replace(/시$/, '');
-                        else if (/^[가-힣]{1,5}(시|군|구|동|읍|면|리)$/.test(r) && !STOP.test(r)) reg = r;
+                        else if (/^[가-힣][가-힣0-9]{0,6}(시|군|구|동|읍|면|리|[0-9]가)$/.test(r) && !STOP.test(r)) reg = r;
                         else if (TOWN.test(r)) reg = r;
                         return reg;
                     };
@@ -1696,7 +1702,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
                         return b;
                     };
                     var reg1 = findReg(kw), reg2 = nice(kb);
-                    var reg = reg2 || reg1;   /* 우리 등록 키워드(정확) 먼저 · 없으면 손님 검색어 */
+                    var reg = (reg1 && reg2 && reg1.length > reg2.length && reg1.replace(/\s/g, '').indexOf(reg2.replace(/\s/g, '')) === 0) ? reg1 : (reg2 || reg1);   /* 우리 등록 키워드(정확) 먼저 · 손님이 더 자세히 쳤으면(경기 광주 → 경기 광주 오포읍) 그쪽 */
                     if (reg.length < 2 || reg.length > 14) reg = '';
                     /* 뒤 키워드 뜻: 지역 이름 속 글자(이사동·현금리 …)에 속지 않게 '인터넷' 뒤 글자 / 등록 키워드 뒤 키워드에서 봄 */
                     var tail = function (s, base) { if (!s) return ''; var i = s.indexOf('인터넷'); if (i < 0 && /(헬로비전|스카이라이프|스카이)$/.test(s)) return ''; var t = i >= 0 ? s.slice(i + 3) : s; if (base && t === s) t = s.split(base).join(''); return t.replace(/kt스카이라이프|스카이라이프|스카이/g, ''); };
@@ -1744,7 +1750,8 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
                         }
                         if (reg) {
                             var chip = mk('p', 'sg-kwchip sg-a-fade');
-                            var ct = mk('span'); ct.appendChild(bold(reg)); ct.appendChild(document.createTextNode('도 설치돼요 · 전국 어디나'));
+                            var ct = mk('span'); ct.appendChild(bold(reg)); ct.appendChild(document.createTextNode('도 설치돼요')); ct.appendChild(mk('span', 'sg-kwchip-all', ' · 전국 어디나'));
+                            if (reg.replace(/\s/g, '').length > 5) chip.className += ' sg-kwchip-long';   /* 12-04: 긴 지역 이름은 한 줄에 들어가게 '· 전국 어디나' 뺌 */
                             chip.appendChild(mk('span', 'sg-kwchip-ic', '📍')); chip.appendChild(ct);
                             h1.parentNode.insertBefore(chip, h1);
                         }
@@ -3721,17 +3728,17 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
         function setupUniversalStickyScroll() { const navbar = document.querySelector('.navbar'); window.addEventListener('scroll', function() { if (navbar) { if (window.pageYOffset > 50 && window.innerWidth <= 950) { navbar.classList.add('scrolled'); } else { navbar.classList.remove('scrolled'); } } }, { passive: true }); }
         
         function scrollToProv(event, prov) {
-            event.preventDefault(); 
+            /* 12-04: 멀리 있는 요금표(SK·LG 등 6,000px)는 부드럽게 가는 도중 위 내용이 그려지며 높이가 바뀌어 덜 가거나 2~3초 걸리던 것
+               → 멀면 바로 이동 + 0.2초·1.7초 뒤 위치 한 번 더 맞춤 (가까우면 지금처럼 부드럽게) */
+            if (event && event.preventDefault) event.preventDefault();
             const target = document.getElementById('prov-section-' + prov);
-            if (target) {
-                const nb = document.querySelector('.navbar'); const offset = window.innerWidth > 950 ? 90 : Math.max(80, Math.round((nb ? nb.getBoundingClientRect().bottom : 70) + 12)); 
-                const targetPosition = target.getBoundingClientRect().top + window.pageYOffset - offset;
-                
-                window.scrollTo({
-                    top: targetPosition,
-                    behavior: 'smooth'
-                });
-            }
+            if (!target) return;
+            const off = function () { const nb = document.querySelector('.navbar'); return window.innerWidth > 950 ? 90 : Math.max(80, Math.round((nb ? nb.getBoundingClientRect().bottom : 70) + 12)); };
+            const go = function (beh) { const y = target.getBoundingClientRect().top + window.pageYOffset - off(); try { window.scrollTo({ top: y, behavior: beh }); } catch (e) { window.scrollTo(0, y); } };
+            const far = Math.abs(target.getBoundingClientRect().top) > 2500;
+            go(far ? 'instant' : 'smooth');
+            const fix = function () { if (Math.abs(target.getBoundingClientRect().top - off()) > 24) go('instant'); };
+            setTimeout(fix, far ? 200 : 900); setTimeout(fix, 1700);
         }
 
         function execDaumPostcode(prefix) { if ((!window.daum || !daum.Postcode) && window.sgPostcodeLoad && !execDaumPostcode.w && !execDaumPostcode.f) { execDaumPostcode.w = 1; window.sgPostcodeLoad(function (ok) { execDaumPostcode.w = 0; if (!ok) execDaumPostcode.f = 1; execDaumPostcode(prefix); }); return; } if (!window.daum || !daum.Postcode) { ['-postcode', '-addr1'].forEach(function (x) { var el = document.getElementById(prefix + x); if (el) { el.readOnly = false; el.removeAttribute('readonly'); } }); var a1 = document.getElementById(prefix + '-addr1'); if (a1) a1.focus(); alert('주소 검색을 불러오지 못했어요. 주소를 직접 입력해 주세요. (우편번호는 몰라도 괜찮아요)'); return; } new daum.Postcode({ oncomplete: function(data) { let addr = data.userSelectedType === 'R' ? data.roadAddress : data.jibunAddress; document.getElementById(prefix + '-postcode').value = data.zonecode; document.getElementById(prefix + '-addr1').value = addr; document.getElementById(prefix + '-addr2').focus(); } }).open(); }
