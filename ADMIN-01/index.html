@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wfWapmHI6/ZYT3LRCvTanB6fe3SNMh35IYxfE2w0oHs='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FxKwWlABpElznA1gqwD7sCQXbt6SiawYQNw06lMtsPE='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -1311,6 +1311,13 @@
         .vs-cal-n { font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; margin-top: auto; }
         .vs-cal-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
         .vs-cal-d.today { border: 2px solid #E8650A; padding: 6px 7px; }
+        .vs-rsel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 16px 8px; padding: 8px 12px; border-radius: 10px; background: #F7F8F2; border: 1px dashed #C9D3B0; font-size: 13.5px; }
+        .vs-rsel.on { background: #EAF2FF; border: 1px solid #9DB9E8; } .vs-rsel-t { color: var(--muted); min-width: 0; } .vs-rsel.on .vs-rsel-t { color: var(--ink, #222); flex: 1 1 220px; }
+        .vs-rsel-on { font-weight: 800; }
+        .vs-cal-d.rng { outline: 2px solid #3D7BD9; outline-offset: -2px; box-shadow: inset 0 0 0 999px rgba(61, 123, 217, .16); }
+        .vs-cal-d.rs, .vs-cal-d.re { outline-width: 3px; box-shadow: inset 0 0 0 999px rgba(61, 123, 217, .34); }
+        .vs-cal-d.rs::after, .vs-cal-d.re::after { content: '시작'; position: absolute; right: 4px; top: 4px; font-size: 10px; font-weight: 800; color: #fff; background: #3D7BD9; border-radius: 999px; padding: 0 5px; }
+        .vs-cal-d.re::after { content: '끝'; } .vs-cal-d.rs.re::after { content: '하루'; }
         .vs-cal-d.lv1, .vs-cal-legend .lv1 { background: #F1F5E6; } .vs-cal-d.lv2, .vs-cal-legend .lv2 { background: #DDE8C4; }
         .vs-cal-d.lv3, .vs-cal-legend .lv3 { background: #BDD49A; } .vs-cal-d.lv4, .vs-cal-legend .lv4 { background: #93B868; }
         @media (max-width: 1100px) { .vs-two { grid-template-columns: minmax(0, 1fr); gap: 0; } .vs-cards.vs-cards5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -1320,6 +1327,7 @@
             .vs-hours { height: 120px; gap: 2px; padding: 6px 10px 8px; } .vs-hr-n { font-size: 9.5px; }
             .vs-cal { gap: 3px; padding: 4px 8px; } .vs-cal-d { min-height: 58px; padding: 4px 5px; border-radius: 8px; } .vs-cal-d.today { padding: 3px 4px; }
             .vs-cal-n { font-size: 17px; } .vs-cal-sub { display: none; } .vs-cal-dn em { display: none; } .vs-cal-nav { padding: 10px 10px 6px; } .vs-cal-legend { margin-left: 0; width: 100%; }
+            .vs-rsel { margin: 0 8px 8px; padding: 7px 9px; } .vs-cal-d.rs::after, .vs-cal-d.re::after { right: 2px; top: auto; bottom: 2px; font-size: 9px; padding: 0 3px; }
         }
         .ib-label { font-weight: 700; }
         .ib-sub { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 2px; }
@@ -2532,7 +2540,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-03.6';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-04.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -11359,7 +11367,7 @@
         function vsYdRange() { var y = vsDay0(new Date()); y.setDate(y.getDate() - 1); return vsDayRange(y, '어제'); }
         function vsAd(x) { return x.src === '구글 광고' || x.src === '네이버 광고' || !!x.ad; }
         function vsTabGo(k) {
-            if (k === 'cal') { vs.mode = 'cal'; vs.tab = 'cal'; render(); vsCalLoad(false); return; }
+            if (k === 'cal') { vs.mode = 'cal'; vs.tab = 'cal'; vs.rsel = false; render(); vsCalLoad(false); return; }
             vs.mode = 'list'; vs.tab = k; vs.pv = k === 'yd' ? vsYdRange() : k; vsMemShow(); vs.err = ''; vs.busy = false; render(); vsLoad();   // 12-03.5: 받은 적 있으면 바로
         }
         function vsPickDay(d) {   // 달력에서 날짜를 누름 → 그 날 자세히
@@ -11368,6 +11376,26 @@
             var y = new Date(today); y.setDate(y.getDate() - 1);
             if (dd.getTime() === y.getTime()) { vsTabGo('yd'); return; }
             vs.mode = 'list'; vs.tab = 'pick'; vs.pv = vsDayRange(dd); vsMemShow(); vs.err = ''; vs.busy = false; render(); vsLoad();   // 12-03.5
+        }
+        /* 12-04.1: 📆 기간 선택 — 달력에서 시작 날짜·끝 날짜를 눌러 그 기간을 한 번에 */
+        var VS_RNG_MAX = 92;   // 서버가 한 번에 주는 최대 기간 (XL_MAX_DAYS와 같음)
+        function vsRngDays(a, b) { return Math.round((vsDay0(new Date(b)) - vsDay0(new Date(a))) / 86400000) + 1; }
+        function vsMDs(d) { return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+        function vsRngTap(d) {   // 기간 선택 중 날짜 누름: 처음 = 시작 · 두 번째 = 끝 (앞 날짜를 누르면 서로 바꿈) · 세 번째 = 새로 시작
+            var t = vsDay0(d).getTime();
+            if (!vs.ra || vs.rb) { vs.ra = t; vs.rb = 0; render(); return; }
+            var a = Math.min(vs.ra, t), b = Math.max(vs.ra, t);
+            if (vsRngDays(a, b) > VS_RNG_MAX) { toast('한 번에 ' + VS_RNG_MAX + '일까지 볼 수 있어요. 끝 날짜를 더 가깝게 골라 주세요.'); return; }
+            vs.ra = a; vs.rb = b; render();
+        }
+        function vsPickRange(a, b) {   // 고른 기간 → 경로·검색어·시간대·날짜별·방문 목록을 한 번에
+            var A = vsDay0(new Date(a)), B = vsDay0(new Date(b));
+            if (B < A) { var tmp = A; A = B; B = tmp; }
+            if (A.getTime() === B.getTime()) { vs.rsel = false; vsPickDay(A); return; }
+            var B1 = new Date(B.getFullYear(), B.getMonth(), B.getDate() + 1), n = vsRngDays(A, B);
+            vs.rsel = false; vs.mode = 'list'; vs.tab = 'pick';
+            vs.pv = { from: A.getTime(), to: Math.min(B1.getTime(), Date.now() + 60000), label: ymd(A) + '~' + ymd(B), p: { t: vsMDs(A) + ' ~ ' + vsMDs(B), n: n } };
+            vsMemShow(); vs.err = ''; vs.busy = false; render(); vsLoad();
         }
         /* 어제 기록(하루 한 번 받아 둠): 오늘 화면의 '어제 같은 시각까지' 비교용 */
         function vsPrevLoad() {
@@ -11458,6 +11486,8 @@
             var endD = last < today ? last : today; dn = Math.max(1, Math.round((endD - first) / 86400000) + 1);
             var cnt = function (d) { var o = per[ymd(d)]; return o ? o.n : 0; };
             var tN = cnt(today), yN = cnt(yd);
+            var ra = vs.ra || 0, rb = vs.rb || 0, rLo = ra, rHi = rb || ra;   // 12-04.1 기간 선택
+            var rngCls = function (d) { var t = d.getTime(); if (!ra || t < rLo || t > rHi) return ''; return ' rng' + (t === rLo ? ' rs' : '') + (t === rHi ? ' re' : ''); };
             var prev = h('button', { type: 'button', class: 'btn btn-sm', 'aria-label': '이전 달', 'data-fk': 'vs-cal-prev', onclick: function () { vs.calView = new Date(v.getFullYear(), v.getMonth() - 1, 1); render(); vsCalLoad(false); } }, '‹');
             var nextOk = new Date(v.getFullYear(), v.getMonth() + 1, 1) <= today;
             var next = h('button', { type: 'button', class: 'btn btn-sm', 'aria-label': '다음 달', 'data-fk': 'vs-cal-next', disabled: nextOk ? null : true, onclick: function () { vs.calView = new Date(v.getFullYear(), v.getMonth() + 1, 1); render(); vsCalLoad(false); } }, '›');
@@ -11467,14 +11497,33 @@
             for (var i = 0; i < first.getDay(); i++) grid.appendChild(h('span', { class: 'vs-cal-d blank', 'aria-hidden': 'true' }));
             for (var dd = 1; dd <= last.getDate(); dd++) (function (d) {
                 var o = per[ymd(d)] || { n: 0, m: 0, ad: 0 }, fut = d > today, lv = o.n ? Math.min(4, 1 + Math.floor(o.n * 4 / (mx + 1))) : 0;
-                var cls = 'vs-cal-d lv' + lv + (d.getTime() === today.getTime() ? ' today' : '') + (d.getTime() === yd.getTime() ? ' yd' : '') + (d.getDay() === 0 ? ' sun' : d.getDay() === 6 ? ' sat' : '') + (fut ? ' fut' : '');
+                var cls = 'vs-cal-d lv' + lv + (d.getTime() === today.getTime() ? ' today' : '') + (d.getTime() === yd.getTime() ? ' yd' : '') + (d.getDay() === 0 ? ' sun' : d.getDay() === 6 ? ' sat' : '') + (fut ? ' fut' : '') + rngCls(d);
                 grid.appendChild(h('button', { type: 'button', class: cls, 'data-fk': 'vs-cal-' + ymd(d), disabled: fut ? true : null, 'aria-label': vsMD(d) + ' 방문 ' + o.n + '건', title: vsMD(d) + ' · 방문 ' + o.n + '건 (모바일 ' + o.m + ' · PC ' + (o.n - o.m) + ' · 광고 ' + o.ad + ')',
-                    onclick: function () { vsPickDay(d); } },
+                    'aria-pressed': vs.rsel && rngCls(d) ? 'true' : null, onclick: function () { if (vs.rsel) vsRngTap(d); else vsPickDay(d); } },
                     h('span', { class: 'vs-cal-dn' }, String(d.getDate()), d.getTime() === today.getTime() ? h('em', {}, '오늘') : d.getTime() === yd.getTime() ? h('em', {}, '어제') : null),
                     fut ? null : h('b', { class: 'vs-cal-n' }, c && c.items ? String(o.n) : '·'),
                     !fut && o.n ? h('span', { class: 'vs-cal-sub' }, '📱' + o.m + ' 💻' + (o.n - o.m)) : null));
             })(new Date(v.getFullYear(), v.getMonth(), dd));
             var isNow = ym === ymd(today).slice(0, 7);
+            var rngSum = function () {   // 고른 기간 방문 수 (그 달들을 이미 받았을 때만)
+                var tot = 0, ok = true, d = new Date(rLo);
+                while (d.getTime() <= rHi) { var cm = vs.calData && vs.calData[ymd(d).slice(0, 7)]; if (!cm || !cm.items) { ok = false; break; } d.setDate(d.getDate() + 1); }
+                if (!ok) return '';
+                [ymd(new Date(rLo)).slice(0, 7), ymd(new Date(rHi)).slice(0, 7)].filter(function (k, i, arr) { return arr.indexOf(k) === i; }).forEach(function (k) {
+                    vs.calData[k].items.forEach(function (x) { var t = vsDay0(new Date(x.t)).getTime(); if (t >= rLo && t <= rHi && (vs.grp === 'all' || vsGroup(x.src) === vs.grp)) tot++; });
+                });
+                return ' · 방문 ' + tot + '건';
+            };
+            var rngBar = !vs.rsel
+                ? h('div', { class: 'vs-rsel' }, h('button', { type: 'button', class: 'btn btn-sm vs-rsel-on', 'data-fk': 'vs-rng-on', onclick: function () { vs.rsel = true; vs.ra = 0; vs.rb = 0; render(); } }, '📆 기간 선택 (여러 날 한 번에)'),
+                    h('span', { class: 'vs-rsel-t' }, '시작 날짜와 끝 날짜를 눌러 그 기간을 한 번에 볼 수 있어요.'))
+                : h('div', { class: 'vs-rsel on', role: 'status' },
+                    h('span', { class: 'vs-rsel-t' }, !ra ? h('span', {}, '① ', h('b', {}, '시작 날짜'), '를 눌러 주세요') : !rb ? h('span', {}, h('b', {}, vsMD(new Date(ra))), ' 부터 · ② ', h('b', {}, '끝 날짜'), '를 눌러 주세요 (다른 달은 ‹ › 로)')
+                        : h('span', {}, h('b', {}, vsMDs(new Date(rLo)) + ' ~ ' + vsMDs(new Date(rHi))), ' (' + vsRngDays(rLo, rHi) + '일' + rngSum() + ')')),
+                    ra && !rb ? h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'vs-rng-one', onclick: function () { vsPickRange(ra, ra); } }, '이 하루만 보기') : null,
+                    rb ? h('button', { type: 'button', class: 'btn btn-sm btn-primary vs-rsel-go', 'data-fk': 'vs-rng-go', onclick: function () { vsPickRange(rLo, rHi); } }, '이 기간 보기 →') : null,
+                    ra ? h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'vs-rng-reset', onclick: function () { vs.ra = 0; vs.rb = 0; render(); } }, '다시 고르기') : null,
+                    h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'vs-rng-off', onclick: function () { vs.rsel = false; vs.ra = 0; vs.rb = 0; render(); } }, '취소'));
             var sumCards = h('div', { class: 'vs-cards' },
                 h('div', { class: 'vs-card' }, h('small', {}, (vs.grp === 'all' ? '이 달 방문' : vs.grp + ' 방문') + ' (' + (v.getMonth() + 1) + '월)'), h('b', {}, (c && c.items ? items.length : '-') + '건')),
                 h('div', { class: 'vs-card' }, h('small', {}, '하루 평균'), h('b', {}, c && c.items ? Math.round(items.length * 10 / dn) / 10 + '건' : '-')),
@@ -11482,13 +11531,13 @@
                 isNow ? h('div', { class: 'vs-card vs-cmp' }, h('small', {}, '오늘 / 어제'), h('b', {}, tN + ' / ' + yN + '건 '), vsDelta(tN, yN))
                     : h('div', { class: 'vs-card' }, h('small', {}, '광고 클릭 (네이버·구글)'), h('b', {}, (c && c.items ? items.filter(vsAd).length : '-') + '건')));
             return h('div', {}, head,
-                h('p', { class: 'forms-sub' }, '날짜마다 홈페이지에 들어온 방문 수예요. 색이 진할수록 많이 들어온 날이고, 날짜를 누르면 그 날 들어온 경로·검색어·시간을 자세히 볼 수 있어요.'),
+                h('p', { class: 'forms-sub' }, '날짜마다 홈페이지에 들어온 방문 수예요. 색이 진할수록 많이 들어온 날이고, 날짜를 누르면 그 날 들어온 경로·검색어·시간을 자세히 볼 수 있어요. 여러 날을 한 번에 보려면 [📆 기간 선택]을 누르고 시작·끝 날짜를 눌러 주세요.'),
                 h('div', { class: 'filters' }, tabs, h('span', { class: 'ib-status', 'data-fk': 'vs-status' }, c && c.err ? '연결 오류: ' + c.err : c && c.busy && !c.items ? '불러오는 중...' : status)),
                 G.el, sumCards,
                 h('div', { class: 'panel vs-panel vs-calbox' },
                     h('div', { class: 'vs-cal-nav' }, prev, h('b', {}, v.getFullYear() + '년 ' + (v.getMonth() + 1) + '월'), next, thisM,
                         h('span', { class: 'vs-cal-legend', 'aria-hidden': 'true' }, '적음', h('i', { class: 'lv1' }), h('i', { class: 'lv2' }), h('i', { class: 'lv3' }), h('i', { class: 'lv4' }), '많음')),
-                    grid,
+                    rngBar, grid,
                     c && c.err ? h('div', { class: 'empty' }, '불러오지 못했어요: ' + c.err) : null),
                 h('p', { class: 'ib-help' }, '※ 달력 숫자는 한 사람이 여러 번 새로고침해도 한 번만 센 방문 수예요. 위 경로 묶음(네이버·구글 등)을 누르면 그 경로로 들어온 방문만 달력에 보여요.'));
         }
@@ -11517,8 +11566,10 @@
                 var pSame = pAll.filter(function (x) { return x.t - (t0 - 86400000) <= el; }).length;
                 cmp = h('span', { class: 'vs-card-cmp' }, '어제 이 시각 ' + pSame + '건 ', vsDelta(items.length, pSame), ' · 어제 하루 ' + pAll.length + '건');
             }
-            var pickBar = vs.tab === 'pick' ? h('div', { class: 'vs-pick' }, '📅 ', h('b', {}, r.p && r.p.t ? r.p.t : r.label), ' 하루 기록을 보고 있어요 ',
-                h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'vs-back-cal', onclick: function () { vs.calView = new Date(r.from); vs.calView = new Date(vs.calView.getFullYear(), vs.calView.getMonth(), 1); vsTabGo('cal'); } }, '← 달력으로')) : null;
+            var isRng = vs.tab === 'pick' && !oneDay;   // 12-04.1 여러 날
+            var pickBar = vs.tab === 'pick' ? h('div', { class: 'vs-pick' }, '📅 ', h('b', {}, r.p && r.p.t ? r.p.t : r.label), isRng ? ' (' + (r.p && r.p.n ? r.p.n : daysIn(r).length) + '일) 기간을 한 번에 보고 있어요 ' : ' 하루 기록을 보고 있어요 ',
+                h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'vs-back-cal', onclick: function () { var e0 = isRng ? r.to - 1 : r.from; vs.calView = new Date(e0); vs.calView = new Date(vs.calView.getFullYear(), vs.calView.getMonth(), 1); if (!isRng) { vs.ra = 0; vs.rb = 0; } vsTabGo('cal'); } }, '← 달력으로'),
+                isRng ? h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'vs-rng-again', onclick: function () { vs.calView = new Date(r.from); vs.calView = new Date(vs.calView.getFullYear(), vs.calView.getMonth(), 1); vsTabGo('cal'); vs.rsel = true; vs.ra = 0; vs.rb = 0; render(); } }, '📆 다른 기간 고르기') : null) : null;
             var rows = items.slice(0, 300).map(function (x) {
                 return h('div', { class: 'vs-row' + (vsAd(x) ? ' ad' : '') }, h('div', { class: 'ib-time' }, ibTime(x.t), x.ai && x.ai.du ? h('span', { class: 'ib-dur', title: '통화 시간 (녹음 길이)' }, '⏱ ' + durTxt(x.ai.du)) : null), h('div', { class: 'vs-src' }, vsLb(x)),
                     h('div', { class: 'vs-det' }, h('span', { class: 'vs-how' }, '→ ' + vsPlain(x)[1]), vsKw(x) ? h('br') : null, vsKw(x) ? h('b', { class: 'vs-kw' }, vsKw(x)) : null,
