@@ -3049,6 +3049,12 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
         var resume = function () { clearTimeout(tt); tt = setTimeout(function () { vp.classList.remove('is-paused'); }, 1500); };
         vp.addEventListener('touchend', resume, { passive: true }); vp.addEventListener('touchcancel', resume, { passive: true });
     }
+    (function () {   // 12-05: 설치 사업장 카드는 들어올 때마다 순서를 섞어서 보여 줌 (흐르기 전에 한 번)
+        var tr = document.getElementById('lx-track'); if (!tr) return;
+        var cs = [].slice.call(tr.children);
+        for (var i = cs.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = cs[i]; cs[i] = cs[j]; cs[j] = x; }
+        cs.forEach(function (c) { tr.appendChild(c); });
+    })();
     lxRun(document.getElementById('lx-stories'), document.getElementById('lx-viewport'), document.getElementById('lx-track'), function (iw) {
         var mobile = iw <= 950, base = mobile ? iw - 20 : Math.min(1160, iw - 40);   // 카드 크기·사진 비율은 홈페이지와 동일 (정사각형 사진), 보이는 폭만 넓게
         return [mobile ? Math.round(base * 0.85) : Math.max(300, Math.round(base * 0.28 - 14)), mobile ? 16 : 20];
