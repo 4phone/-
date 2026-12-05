@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FxKwWlABpElznA1gqwD7sCQXbt6SiawYQNw06lMtsPE='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dc3pOjUhiKIZCaDtaOCTJd2Rh+bG3WQxD6coVRR2LIU='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2540,7 +2540,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-04.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-05.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -9424,6 +9424,14 @@
         function ibCall(action, payload, waitMs) {
             return ensureTeam().then(function (t) { return driveCall(db.drive.url, action, Object.assign({ token: t.token, by: staffName(me) }, payload || {}), waitMs); });
         }
+        function ibCallR(action, payload, waitMs, n) {   // 12-05.1: 잠깐 실패(바쁨·연결 끊김·늦음)면 2.5초·6초 뒤 다시
+            n = n || 0;
+            return ibCall(action, payload, waitMs).then(null, function (e) {
+                var soft = e && (e.code === 'busy' || e.code === 'http' || e.name === 'AbortError' || e.name === 'TypeError' || (!e.code && !e.serverMessage && !e.name)) || (e && /바빠|busy|잠시 뒤/.test(String(e.serverMessage || '')));
+                if (!soft || n >= 2) throw e;
+                return new Promise(function (ok) { setTimeout(ok, n ? 6000 : 2500); }).then(function () { return ibCallR(action, payload, waitMs, n + 1); });
+            });
+        }
         function ibOk(x) {   // 서버에서 받은 기록 모양 확인
             return x && typeof x.id === 'string' && x.id.length <= 40 && typeof x.t === 'number' && (IB_KIND.hasOwnProperty(x.kind) || x.kind === 'snd') && typeof x.label === 'string';   // snd: 업무폰에서 건 전화 (발신 탭에만)
         }
@@ -10540,7 +10548,7 @@
             var before = x.asg;
             x.asg = to ? { to: to, by: staffName(me), at: Date.now() } : null;   // 바로 화면에 표시
             render();
-            ibCall('ibAssign', { id: x.id, to: to }).then(function (res) { delete ib.saving[x.id]; ibReplace(res.item); ibPaint(); toast(to ? to + ' 님을 담당자로 정했어요.' : '담당자 지정을 풀었어요.'); },
+            ibCallR('ibAssign', { id: x.id, to: to }).then(function (res) { delete ib.saving[x.id]; ibReplace(res.item); ibPaint(); toast(to ? to + ' 님을 담당자로 정했어요.' : '담당자 지정을 풀었어요.'); },
                 function (e) { delete ib.saving[x.id]; x.asg = before; render(); toast('담당자를 저장하지 못했어요. ' + driveErrText(e)); });
         }
         function ibMark(x) { var id = 'ibm_' + x.id; return ((db && db.ibm) || []).filter(function (m) { return m.id === id; }).map(function (m) { return m.m; })[0] || ''; }   // '' · 'no'(미인입) · 'test'(테스트)
@@ -10728,7 +10736,7 @@
             ibPend[x.id] = { chk: x.chk };   // 저장 중에 목록을 다시 받아도 체크 유지
             [ib.items, ib.per && ib.per.items].forEach(function (L) { (L || []).forEach(function (y) { if (y.id === x.id) y.chk = x.chk; }); });
             ibChkDom(x);   // 11-25.3: 그 칸만 바로 바꿈 (화면 전체 다시 그리기 X → 누르는 즉시) · 숫자·순번은 저장 뒤에
-            ibCall('ibCheck', { id: x.id, on: on }, 30000).then(function (res) { delete ib.saving[x.id]; ibPend[x.id] = { chk: x.chk, until: Date.now() + 30000 }; ibReplace(res.item); ibChkDom(x); ibPaintSoon(); },
+            ibCallR('ibCheck', { id: x.id, on: on }, 30000).then(function (res) { delete ib.saving[x.id]; ibPend[x.id] = { chk: x.chk, until: Date.now() + 30000 }; ibReplace(res.item); ibChkDom(x); ibPaintSoon(); },
                 function (e) { delete ib.saving[x.id]; delete ibPend[x.id]; x.chk = before; [ib.items, ib.per && ib.per.items].forEach(function (L) { (L || []).forEach(function (y) { if (y.id === x.id) y.chk = before; }); }); ibPaint(); toast('확인 표시를 저장하지 못했어요. ' + driveErrText(e)); });
         }
         function ibNote(x, input) {
@@ -16013,6 +16021,7 @@
                     cl.data = cl.data && (cl.dirty || cl.saving) ? clMerge(cl.data, remote) : remote;
                     cl.base = clDataRows();
                     if (clAutoRenum() + clDupFix()) cl.dirty = true;   // 지운 번호가 남아 있으면 순번 다시 맞춰서 저장
+                    if (clAutoMonth()) { cl.dirty = true; setTimeout(function () { try { clQueue(); } catch (eQ) { /* 다음 저장 때 */ } }, 0); }   // 12-05.1
                     if (!cl.sheet || !cl.data.sheets.some(function (s) { return s.id === cl.sheet; })) cl.sheet = clDefaultSheet();
                     if (state.view === 'consult' && !clEditing()) render();
                     else if (state.view === 'gl' && gl.waitCl) render();
@@ -16207,6 +16216,43 @@
             var best = -1; cl.data.sheets.forEach(function (s) { best = Math.max(best, clYm(s.name)); });
             var now = new Date(), cur = (now.getFullYear() % 100) * 12 + now.getMonth(), n = best < 0 ? cur : best + 1;
             return (Math.floor(n / 12)) + '년 ' + (n % 12 + 1) + '월';
+        }
+        var dayRollK = ymd(new Date());
+        function dayRoll(old, t) {   // 12-05.1: '오늘'을 보던 화면만 새 날로 (다른 날을 골라 보던 화면은 그대로)
+            var od = parseYmd(old), nd = parseYmd(t);
+            if (state.selDate === old) { state.selDate = t; if (state.calY === od.getFullYear() && state.calM === od.getMonth()) { state.calY = nd.getFullYear(); state.calM = nd.getMonth(); } }
+            if (state.regYm === old.slice(0, 7)) state.regYm = t.slice(0, 7);
+            try { if (ib.pv) { var P = ibPeriod(), ot = od.getTime() + 43200000; if (P.from <= ot && ot < P.to) ib.pv.a = Date.now(); } } catch (eI) { /* 보조 */ }
+            try {
+                if (typeof vs !== 'undefined' && vs) {
+                    if (typeof vsMem !== 'undefined') vsMem = Object.create(null);
+                    if (vs.tab === 'yd' && typeof vsYdRange === 'function') vs.pv = vsYdRange();
+                    if (vs.calView && vs.calView.getFullYear() === od.getFullYear() && vs.calView.getMonth() === od.getMonth()) vs.calView = new Date(nd.getFullYear(), nd.getMonth(), 1);
+                    if (state.view === 'calls' && typeof vsLoad === 'function') { vs.busy = false; vsLoad(); }
+                }
+            } catch (eV) { /* 보조 */ }
+            try { if (typeof clAutoMonth === 'function' && clAutoMonth()) { cl.dirty = true; clQueue(); } } catch (eC) { /* 보조 */ }
+        }
+        setInterval(function () {
+            try {
+                var t = ymd(new Date()); if (t === dayRollK || !authed) return;
+                var ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.readOnly;
+                var old = dayRollK; dayRollK = t; dayRoll(old, t);
+                if (!typing && !document.querySelector('dialog[open]')) render();
+            } catch (e) { /* 다음 번에 */ }
+        }, 20000);
+        function clAutoMonth() {   // 12-05.1: 1일이 되면 '27년 1월'처럼 이번 달 시트를 지난달 양식 그대로 자동으로 (상담이 지난달 시트에 섞이지 않게)
+            if (!cl.data || !cl.data.sheets) return false;
+            var now = new Date(), cur = (now.getFullYear() % 100) * 12 + now.getMonth(), id = 'cm' + cur, best = -1, tpl = null, o = 0;
+            if (cl.data.del && cl.data.del[id]) return false;   // 대표님이 지운 적 있으면 다시 안 만듦
+            if (cl.data.sheets.some(function (s) { return s.id === id || clYm(s.name) === cur; })) return false;
+            cl.data.sheets.forEach(function (s) { var y = clYm(s.name); o = Math.max(o, s.o || 0); if (y > best || (y === best && tpl && s.o > tpl.o)) { best = y; tpl = s; } });
+            if (best !== cur - 1 || !tpl) return false;   // 지난달 시트가 마지막일 때만 (몇 달 건너뛴 경우는 대표님이 직접)
+            var name = (Math.floor(cur / 12)) + '년 ' + (cur % 12 + 1) + '월';
+            var s = { id: id, name: name, title: tpl.title ? tpl.title.replace(/\d{2}\s*년\s*\d{1,2}\s*월/, name) : name + '  - 인터넷 상담 리스트 -', owner: tpl.owner || '', cols: JSON.parse(JSON.stringify(tpl.cols)), o: o + 1 };
+            s.u = Date.UTC(2000 + Math.floor(cur / 12), cur % 12, 1); s.ct = s.u; s.by = '자동';   // 여러 화면이 만들어도 내용이 똑같게
+            cl.data.sheets.push(s);
+            return true;
         }
         function clNewSheet() {   // 다음 달 시트: 가장 최근 달 시트의 양식(열·제목·담당 표시)을 그대로 복사
             if (!cl.data) return;
