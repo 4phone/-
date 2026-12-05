@@ -4451,13 +4451,15 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
         function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
         function mon(x) { return typeof x.m === 'string' ? x.m : typeof x.d === 'string' ? x.d.slice(0, 7) : ''; }   // 서버 버전에 따라 월(m) 또는 날짜(d) → 월만 사용
         function ok(x) { return x && /^\d{4}-\d{2}$/.test(mon(x)) && typeof x.nm === 'string' && x.nm.indexOf('○') > 0 && CAR.hasOwnProperty(x.car) && ST.hasOwnProperty(x.st); }
-        function today() {   // 12-04: 장부와 상관없이 오늘 날짜 (한국 시각 · 밤 11시부터는 다음 날) 예: '12월 04일'
-            var k = new Date(Date.now() + 9 * 3600000 + 3600000);   // 한국 시각 + 1시간 → 23시가 다음 날 0시
+        function today(back) {   // 12-04: 장부와 상관없이 오늘 날짜 (한국 시각 · 밤 11시부터는 다음 날) 예: '12월 04일' · back = 며칠 전
+            var k = new Date(Date.now() + 9 * 3600000 + 3600000 - (back || 0) * 86400000);   // 한국 시각 + 1시간 → 23시가 다음 날 0시
             return (k.getUTCMonth() + 1) + '월 ' + ('0' + k.getUTCDate()).slice(-2) + '일';
         }
         function card(x) {   // 카드 위 날짜 = 오늘 날짜 (장부의 월은 쓰지 않음)
             var c = el('div', 'hl-card'), top = el('div', 'hl-top'), r1 = el('div', 'hl-r1'), car = SHORT[x.car] || x.car;
-            r1.appendChild(el('span', 'hl-mon', today()));
+            var back = 0;   // 12-05: 스케줄 조율 중·설치 대기 = 오늘 · 설치 완료 = 어제 또는 그저께 (카드마다 고정 — 새로고침해도 안 바뀜)
+            if (x.st === 'done') { var hs = 0, key = String(x.nm || '') + '|' + String(x.car || '') + '|' + String(x.amt || ''); for (var hi = 0; hi < key.length; hi++) hs = (hs * 31 + key.charCodeAt(hi)) % 1000003; back = 1 + hs % 2; }
+            var mo = el('span', 'hl-mon', today(back)); mo.setAttribute('data-back', back); r1.appendChild(mo);
             r1.appendChild(el('span', 'hl-st ' + x.st, ST[x.st]));
             var cw = el('div', 'hl-car'), lg = el('span', 'hl-lg', car); lg.style.background = CAR[x.car]; cw.appendChild(lg);
             top.appendChild(r1); top.appendChild(cw);
@@ -4495,7 +4497,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             if (meta && j.at) { var at = new Date(+j.at); meta.textContent = ''; meta.appendChild(el('i')); meta.appendChild(document.createTextNode((at.getMonth() + 1) + '월 ' + at.getDate() + '일 ' + ('0' + at.getHours()).slice(-2) + ':' + ('0' + at.getMinutes()).slice(-2) + ' 업데이트')); }
             sec.hidden = false;
             flow();
-            setInterval(function () { var t = today(); [].forEach.call(track.querySelectorAll('.hl-mon'), function (e) { if (e.textContent !== t) e.textContent = t; }); }, 30000);   // 켜 둔 채 밤 11시가 지나면 모든 카드(흐르는 복사본 포함) 날짜도 바뀜
+            setInterval(function () { [].forEach.call(track.querySelectorAll('.hl-mon'), function (e) { var t = today(+e.getAttribute('data-back') || 0); if (e.textContent !== t) e.textContent = t; }); }, 30000);   // 켜 둔 채 밤 11시가 지나면 모든 카드(흐르는 복사본 포함) 날짜도 바뀜
         }
         var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
         window.sgTeamUrl().then(function (u) {
