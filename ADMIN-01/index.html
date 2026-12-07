@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dc3pOjUhiKIZCaDtaOCTJd2Rh+bG3WQxD6coVRR2LIU='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UQGaoG36+UZO2L3oWQDIHUM85BqXU/aPptPJ9u0VqvM='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -1619,6 +1619,12 @@
         .mf-cell.mf-giftrow { gap: 3px 4px; }
         .mf-giftrow .mf-dd { width: 22px; }
         .mf-giftrow .mf-ddlist { min-width: 150px; max-height: 260px; }
+        .mf-giftrow .mf-gtot { color: #0E2E34; font-weight: 900; margin-left: 2px; }
+        .mf-sheet .mf-giftrow [data-combo="giftT"] .mf-in { font-weight: 800; background: #FFF8DF; }
+        .mf-sheet .mf-giftrow [data-combo="giftT"] .mf-in.gift { width: 104px; flex-basis: 104px; }
+        .mf-sheet .mf-combo.mf-wp-rent .mf-dd { display: none; }
+        .mf-sheet .mf-combo.mf-wp-rent .mf-in { padding-right: 8px; }
+        [data-combo="addPlan"] .mf-ddlist, [data-combo="netPlan"] .mf-ddlist, [data-combo="tvPlan"] .mf-ddlist { min-width: 230px; max-height: 300px; }
         .mf-rec { border: 1px solid var(--mf-line); border-top: none; padding: 12px 14px; display: grid; gap: 10px; background: #FBFAF6; }
         .mf-rec-item { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 10px; align-items: start; }
         .mf-rec-ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1.5px solid var(--mf-green); color: var(--mf-green); font-size: 16px; }
@@ -2540,7 +2546,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-05.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-07.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -6391,8 +6397,8 @@
                         K.row(K.tcell(chk('cardSame', '가입자와 동일')), K.scell(k('명의자'), inp('cardOwner', '제휴카드 명의자', { max: 20 })), K.scell(k('생년월일'), inp('cardBirth', '제휴카드 명의자 생년월일', K.BIRTH)), h('div', { class: 'mf-cell sm ph' }, k('휴대폰'), inp('cardPhone', '제휴카드 명의자 휴대폰 번호', K.TEL))),
                         K.row(K.scell(k('카드사명'), inp('cardCo', '카드사명')), K.wcell(K.note('*제휴카드 발급후 담당자에게 카드번호와 유효기간을 알려주셔야 등록이 가능합니다.')))));
             };
-            K.combSec = function () {   // 결합 정보 (모바일·유선 같음)
-                var inp = K.inp, chk = K.chk, k = K.k;
+            K.combSec = function (list) {   // 결합 정보 (모바일·유선 같음) · 12-07.1: list → 결합 종류 목록 칸 (유선)
+                var chk = K.chk, k = K.k, inp = list ? function (n, l, o) { return K.combo(n, l + ' (결합 종류)', [list], Object.assign({ click: true }, o)); } : K.inp;
                 return K.sec('결합 정보', '',
                     K.grp('할인방법', h('div', { class: 'mf-row mf-comb' },
                         K.tcell(chk('cOld', '기존 결합', 'comb'), k('('), inp('cOldN', '기존 결합 내용', { cls: 'mid', max: 20 }), k('인)')),
@@ -6550,10 +6556,11 @@
 
                 sec('가입 내역', '',
                     grp(kk('요금제', '렌탈 상품'),
-                        row(cell(kk('인터넷 요금제', '모델명'), inp('netPlan', '인터넷 요금제 (렌탈: 모델명)')), tcell(kk('유지기간', '의무사용'), inp('keepW', '요금제 유지기간 (렌탈: 의무사용 개월)', { mode: 'numeric', cls: 'short', max: 3 }), k('개월')), cell(kk('청구금액', '월 렌탈료'), inp('billW', '청구금액 (렌탈: 월 렌탈료, 원)', MONEY), k('원'))),
-                        row(cell(kk('TV 요금제', '렌탈 상품'), inp('tvPlan', 'TV 요금제 (렌탈: 렌탈 상품)')), (function (c) { c.classList.add('net-only'); return c; })(tcell(chk('tvNone', '없음 (인터넷 단독)'))))),
+                        row(cell(kk('인터넷 요금제', '모델명'), K.combo('netPlan', '인터넷 요금제 (렌탈: 모델명)', [['100M', '500M', '1G']], { click: true })), tcell(kk('유지기간', '의무사용'), inp('keepW', '요금제 유지기간 (렌탈: 의무사용 개월)', { mode: 'numeric', cls: 'short', max: 3 }), k('개월')), cell(kk('청구금액', '월 렌탈료'), inp('billW', '청구금액 (렌탈: 월 렌탈료, 원)', MONEY), k('원'))),
+                        row(cell(kk('TV 요금제', '렌탈 상품'), K.combo('tvPlan', 'TV 요금제 (렌탈: 렌탈 상품)', [['없음']], { click: true })), (function (c) { c.classList.add('net-only'); return c; })(tcell(chk('tvNone', '없음 (인터넷 단독)')))),
+                        h('p', { class: 'mf-xpol', 'data-wp': '1', hidden: true, role: 'status', 'aria-live': 'polite' })),
                     (function (g) { g.classList.add('net-only'); return g; })(grp('추가 요금제',
-                        row(cell(chk('addY', '신청', 'add'), inp('addPlan', '추가 요금제 이름'), k('('), inp('addFee', '추가 요금제 금액(원)', { mode: 'numeric', kind: 'money', max: 15, cls: 'amt' }), k('원)')), tcell(chk('addN', '미신청', 'add'))),
+                        row(cell(chk('addY', '신청', 'add'), K.combo('addPlan', '추가 요금제 이름 (추가TV)', [['추가TV 1대', '추가TV 2대']], { click: true }), k('('), inp('addFee', '추가 요금제 금액(원)', { mode: 'numeric', kind: 'money', max: 15, cls: 'amt' }), k('원)')), tcell(chk('addN', '미신청', 'add'))),
                         row(wcell(note('*개통 당일 내에만 신청이 가능합니다.'))))),
                     (function (g) { g.classList.add('net-only', 'mf-dcm'); g.style.display = 'none'; return g; })(grp('요금할인 방식',
                         (function (r) { r.classList.add('mf-dcm-sky'); return r; })(row(tcell(chk('dcm30', '30% 요금할인', 'dcm')), tcell(chk('dcmHome', '홈결합', 'dcm')),
@@ -6563,7 +6570,7 @@
                             wcell(note('*선납권은 VAT 별도 금액이며 3,000~15,000원까지 가능합니다.'))))))),
 
                 K.cardSec(),
-                (function (g) { g.classList.add('net-only'); return g; })(K.combSec()),
+                (function (g) { g.classList.add('net-only'); return g; })(K.combSec(MF_WP_COMB_ALL)),
                 info('[안내] 기타 정보에도 중요한 내용이 첨부되니 놓치지말고 확인해 주세요.', true),
 
                 sec('기타 정보', 'beige',
@@ -6571,7 +6578,7 @@
                     etc),
 
                 sec('고객 사은품', 'beige',
-                    grp('사은품 선택', row(h('div', { class: 'mf-cell wide mf-giftrow' }, k('총'), gift('giftT', '사은품 총액(원)'), k('원 (상품권 :'), gift('giftV', '상품권(원)'), k('원 + 본사 :'), gift('giftH', '본사 지원(원)'), k('원 + 추가지원금 :'), gift('giftA', '추가지원금(원)'), k('원)')))),
+                    grp('사은품 선택', row(h('div', { class: 'mf-cell wide mf-giftrow' }, k('상품권 :'), gift('giftV', '상품권(원)'), k('원 + 본사 :'), gift('giftH', '본사 지원(원)'), k('원 + 추가지원금 :'), gift('giftA', '추가지원금(원)'), k('원 ='), h('span', { class: 'mf-k strong mf-gtot' }, '총'), gift('giftT', '사은품 총액(원) · 자동 합계'), k('원')))),
                     grp('사은품 입금계좌', row(cell(k('은행'), inp('dpBank', '사은품 입금 은행', { max: 20 })), cell(k('계좌번호'), inp('dpNo', '사은품 입금 계좌번호', { mode: 'numeric', max: 30 })), scell(k('예금주'), inp('dpOwner', '사은품 입금 예금주', { max: 20 })), tcell(chk('dpSame', '납부 계좌와 동일'))))),
 
                 h('ol', { class: 'mf-terms rent-only' },
@@ -6640,6 +6647,56 @@
             sheet.addEventListener('input', dcmPaint); sheet.addEventListener('change', function () { setTimeout(dcmPaint, 0); });
             M.dcmPaint = dcmPaint;
             M.rentPaint = rentPaint;
+            /* 12-07.1: 가입 통신사에 맞는 요금제 · TV · 추가TV · 결합 종류 목록 + 청구금액 · 추가TV 월요금 자동 (지금 쓰는 인터넷 단가표 기준 · 직접 고친 금액은 그대로) */
+            var wpOpts = function (name, list) {   // list: [[값, 보이는 글]] (비어 있으면 그대로 둠)
+                var cb = sheet.querySelector('[data-combo="' + name + '"]'), ls = cb ? cb.querySelector('.mf-ddlist') : null; if (!ls || !list.length) return;
+                var sig = JSON.stringify(list); if (ls.getAttribute('data-sig') === sig) return;
+                ls.setAttribute('data-sig', sig); ls.textContent = '';
+                ls.appendChild(h('div', { class: 'mf-ddgroup' }, list.map(function (o) { return h('button', { type: 'button', class: 'mf-opt', role: 'option', 'data-v': o[0], 'aria-selected': 'false' }, o[1] || o[0]); })));
+            };
+            var wpAuto = function (name, val) {   // 비었거나 자동으로 넣은 값일 때만 바꿈
+                var x = q(name); if (!x || x.disabled) return false;
+                if (x.value.trim() && x.value !== (x.getAttribute('data-auto') || '')) return false;   // 비운 칸은 다시 자동
+                if (x.value !== val) x.value = val;
+                if (val) x.setAttribute('data-auto', val); else x.removeAttribute('data-auto');
+                return true;
+            };
+            var wpSync = function (byAdd) {
+                var rent = sheet.classList.contains('rent');
+                ['netPlan', 'tvPlan', 'addPlan'].forEach(function (n) { var cb = sheet.querySelector('[data-combo="' + n + '"]'); if (cb) { cb.setAttribute('data-click', rent ? '' : '1'); cb.classList.toggle('mf-wp-rent', rent); } });
+                var hint = sheet.querySelector('[data-wp]');
+                if (rent) { if (hint) hint.hidden = true; return; }
+                var W = mfWpCar(q('carrier').value), O = mfWpLists(W);
+                wpOpts('netPlan', O.net); wpOpts('tvPlan', O.tv); wpOpts('addPlan', O.add); wpOpts('cNewN', O.comb); wpOpts('cOldN', O.comb);
+                /* 추가TV: 목록에서 고르면 신청 체크 + 월요금 */
+                var ap = q('addPlan'), af = q('addFee'), a = mfWpAdd(W, ap.value);
+                if (byAdd && ap.value.trim() && q('addY') && !q('addY').checked) { q('addY').checked = true; if (q('addN')) q('addN').checked = false; }
+                if (byAdd || af.getAttribute('data-auto') || (!af.value.trim() && q('addY') && q('addY').checked)) wpAuto('addFee', a && a.w ? mfMoney(String(a.w)) : '');   // 통신사·대수가 바뀌어도 자동으로 넣은 금액은 따라감
+                /* 청구금액 */
+                var tvv = q('tvPlan').value, none = q('tvNone').checked || !tvv.trim() || mfTvNone(tvv);
+                var comb = !!((q('cNew') && q('cNew').checked) || (q('cOld') && q('cOld').checked));
+                var R = q('netPlan').value.trim() ? mfWpRow(W, q('netPlan').value, none ? '' : tvv, q('dcm30') && q('dcm30').checked ? '30' : q('dcmHome') && q('dcmHome').checked ? 'home' : '') : null;
+                var F = R ? mfWpFee(W, R.r, comb) : null;
+                wpAuto('billW', F ? mfMoney(String(F.w)) : '');
+                if (hint) {
+                    var t = mfWpHint(W, R, F, comb, a, q('addY') && q('addY').checked ? af.value : '', q('billW').value, q('netPlan').value.trim());
+                    hint.textContent = t[0]; hint.className = 'mf-xpol' + (t[1] ? ' ' + t[1] : ''); hint.hidden = !t[0];
+                }
+                if (M.gateOn) mfGate(M);
+            };
+            var wpT = 0, wpAddHit = false;
+            var wpKick = function (e) {
+                var n = e && e.target && e.target.getAttribute ? e.target.getAttribute('data-mf') : '';
+                if (n === 'billW' || n === 'addFee') return;   // 금액을 직접 고칠 때는 다시 계산하지 않음
+                if (n === 'addPlan') wpAddHit = true;
+                clearTimeout(wpT); wpT = setTimeout(function () { var b = wpAddHit; wpAddHit = false; wpSync(b); }, 0);
+            };
+            sheet.addEventListener('input', wpKick); sheet.addEventListener('change', wpKick);
+            sheet.addEventListener('input', function (e) {   // 사은품: 상품권·본사·추가지원금을 고치면 총도 다시 합계 (먼저 총을 골라 뒀어도)
+                var n = e.target && e.target.getAttribute ? e.target.getAttribute('data-mf') : '', tot = q('giftT');
+                if (tot && MF_GIFT.indexOf(n) >= 0 && n !== 'giftT' && (e.isTrusted || M.touched) && !tot.disabled) tot.setAttribute('data-auto', tot.value);
+            }, true);
+            M.wpSync = wpSync; wpSync(false);
             return mfFinish(M, sheet, { keep: false, file: '사거리인터넷-유선가입확인서', gate: true });
         }
 
@@ -7915,6 +7972,109 @@
             return { m: !m ? '' : /30/.test(m[1]) ? '30% 요금할인' : /홈/.test(m[1]) ? '홈결합' : '요즘 우리집 결합', pre: /선납/.test(t) ? feePrepaidAmt({ plan: t }) : 0 };
         }
         function dcmText(m, pre) { return [m || '', pre > 0 ? '선납권 ' + pre.toLocaleString('ko-KR') + '원' : ''].filter(Boolean).join(' · '); }
+        /* ---------- 12-07.1 유선 가입확인서: 단가표로 요금제 목록 · 청구금액 ---------- */
+        var MF_WP_COMB = { skt: ['요즘가족결합', '온가족할인'], skb: ['요즘가족결합', '온가족할인', '요즘 우리집 결합'], kt: ['프리미엄가족결합', '총액결합할인', '프리미엄싱글결합'],
+            lgu: ['참 쉬운 가족 결합', 'U+투게더 결합', '가족무한사랑'], hello: ['참 쉬운 케이블 가족 결합'], sky: ['홈결합'] };
+        var MF_WP_COMB_ALL = (function () { var o = []; Object.keys(MF_WP_COMB).forEach(function (k) { MF_WP_COMB[k].forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); }); return o; })();
+        function mfWpCar(v) {   // 가입 통신사 칸 → { id, c: 단가표 통신사, list: 같이 보는 표(SKB는 POP 포함) }
+            v = String(v || '').trim();
+            var id = /헬로/.test(v) ? 'hello' : /스카이|sky/i.test(v) ? 'sky' : /SKT/i.test(v) ? 'skt' : /SKB|브로드|^SK$/i.test(v) ? 'skb' : /U\+|유플|LGU|^LG$|엘지/i.test(v) ? 'lgu' : /^KT|케이티|올레/i.test(v) ? 'kt' : '';
+            if (!id) return null;
+            var P = polCur(), cs = (P && P.data && P.data.carriers) || [];
+            var list = cs.filter(function (c) { return c && !c.closed && (c.id === id || (id === 'skb' && c.id === 'pop')); });
+            return { id: id, c: list.filter(function (c) { return c.id === id; })[0] || list[0] || null, list: list, P: P };
+        }
+        function mfWpRows(W) {   // 표의 모든 줄 → { r, c, g, net, tv }
+            var out = [];
+            (W && W.list || []).forEach(function (c) { (c.groups || []).forEach(function (g) { (g.rows || []).forEach(function (r) {
+                var ps = polParts(r.n); if (!ps.length || !(+r.p > 0) || /TV\s*단독/.test(g.name || '')) return;   // TV 단독 상품은 인터넷 요금제 목록에서 뺌
+                out.push({ r: r, c: c, g: g, net: ps[0], tv: ps.slice(1).filter(function (x) { return !polNotTv(x); }).join(' + ') });
+            }); }); });
+            return out;
+        }
+        function mfWpSpd(s) {   // '100M' · '1G' · '1기가' · '500메가' · '100MB' → '100M' / '1G'
+            s = String(s || ''); var m = /(\d+)\s*(G|기가|M|메가)/i.exec(s);
+            if (m) return m[1] + (/G|기가/i.test(m[2]) ? 'G' : 'M');
+            return /기가/.test(s) ? '1G' : '';
+        }
+        function mfWpKey(s) { return String(s || '').replace(/\s+\([^)]*\)\s*$/, '').replace(/UHD|\s|\+/gi, '').toUpperCase(); }
+        function mfWpTvMon(W, name) {   // 추가TV 1대 월요금(원) 또는 0(모름)
+            if (!W || !W.c) return 0;
+            var r0 = null; mfWpRows(W).some(function (x) { if (x.tv && mfWpKey(x.tv) === mfWpKey(name)) { r0 = x; return true; } return false; });
+            var c = r0 ? r0.c : W.c, m = null;
+            try { m = polTvMonOf(c, r0 ? r0.r : { n: '' }, { l: name, d: false }); } catch (e) { m = null; }
+            if (m && m.w) return m.w;
+            var w = 0;
+            (c.extra || []).some(function (l) { var a = String(l).match(/추가[^:(]*(?:TV|IPTV|셋탑)[^(]*\(\s*\+?\s*([\d,]{4,7})\s*원\s*\)/i); if (a) { w = parseInt(a[1].replace(/,/g, ''), 10); return true; } return false; });
+            return w;
+        }
+        function mfWpLists(W) {   // 목록: 인터넷 · TV · 추가TV · 결합 종류 (통신사를 안 골랐으면 기본 목록)
+            var rows = mfWpRows(W), net = [], tv = [], seen = {};
+            rows.forEach(function (x) {
+                if (!seen['n' + x.net]) { seen['n' + x.net] = 1; net.push([x.net]); }
+                if (x.tv && !seen['t' + x.tv]) { seen['t' + x.tv] = 1; tv.push([x.tv]); }
+            });
+            if (!net.length) net = [['100M'], ['500M'], ['1G']];
+            tv.push(['없음']);
+            var add = [];
+            tv.forEach(function (t) {
+                if (t[0] === '없음') return;
+                var w = mfWpTvMon(W, t[0]);
+                [1, 2].forEach(function (n) { var v = '추가TV ' + t[0] + ' ' + n + '대'; add.push([v, v + (w ? ' · 월 ' + won(w * n) : ' · 월요금 확인 필요')]); });
+            });
+            if (!add.length) add = [['추가TV 1대'], ['추가TV 2대']];
+            var comb = (W && MF_WP_COMB[W.id]) || MF_WP_COMB_ALL;
+            return { net: net, tv: tv, add: add, comb: comb.map(function (x) { return [x]; }) };
+        }
+        function mfWpAdd(W, v) {   // 추가 요금제 칸 '추가TV 스탠다드 2대' → { n, w(원, 모르면 0) }
+            var m = /^추가\s*TV\s*(.*?)\s*(\d)\s*대$/i.exec(String(v || '').trim()); if (!m) return null;
+            var n = +m[2], w = m[1] ? mfWpTvMon(W, m[1]) : 0;
+            return { n: n, w: w * n, one: w, name: m[1] };
+        }
+        function mfWpRow(W, net, tv, dcm) {   // 고른 인터넷 + TV → 표의 줄 (속도로 맞춤 · TV 이름 같은 것 먼저)
+            var rows = mfWpRows(W); if (!rows.length) return null;
+            var sp = mfWpSpd(net), nk = mfWpKey(net);
+            var c1 = rows.filter(function (x) { return sp ? mfWpSpd(x.net) === sp : mfWpKey(x.net) === nk; });
+            var tk = mfWpKey(tv), c2;
+            if (!tk) c2 = c1.filter(function (x) { return !x.tv; });
+            else {
+                c2 = c1.filter(function (x) { return x.tv && mfWpKey(x.tv) === tk; });
+                if (!c2.length) c2 = c1.filter(function (x) { var k = mfWpKey(x.tv); return k && (k.indexOf(tk) >= 0 || tk.indexOf(k) >= 0); });
+            }
+            if (!c2.length) return null;
+            if (c2.length > 1 && W.id === 'sky') {   // 스카이: 30% 요금할인 / 홈결합 표 중 고른 쪽
+                var want = dcm === '30' ? /30%/ : dcm === 'home' ? /홈결합/ : null, c3 = want ? c2.filter(function (x) { return want.test(x.g.name || ''); }) : [];
+                if (c3.length) return { r: c3[0].r, c: c3[0].c, g: c3[0].g, ask: false };
+                return { r: c2[0].r, c: c2[0].c, g: c2[0].g, ask: !want };
+            }
+            return { r: c2[0].r, c: c2[0].c, g: c2[0].g, ask: false };
+        }
+        function mfWpFee(W, r, comb) {   // 월 청구금액: 표 요금 (휴대폰 결합이면 TV결합 할인을 되돌린 뒤 결합 할인)
+            var p = +r.p || 0, dc = +r.dc || 0, ad = +r.ad || 0;
+            if (comb && dc) return { w: p + ad - dc, p: p, dc: dc, ad: ad };
+            return { w: p, p: p, dc: 0, ad: 0 };
+        }
+        function mfWpHint(W, R, F, comb, A, addFee, bill, hasNet) {   // 요금제 아래 안내 줄 (저장·인쇄에는 안 나옴)
+            if (!W) return hasNet ? ['가입 통신사를 고르면 그 통신사 요금제만 보이고 청구금액이 자동으로 들어가요.', ''] : ['', ''];
+            if (!W.P) return ['인터넷 단가표가 없어서 청구금액을 자동으로 못 넣어요. [상담하기 → 단가표 불러오기] 뒤 다시 골라 주세요.', 'warn'];
+            if (!hasNet) return ['', ''];
+            if (!R) return ['단가표(' + polLabel(W.P) + ')에 이 요금제 조합이 없어요. 청구금액을 직접 적어 주세요.', 'warn'];
+            var nm = (R.c.name || '') + ' ' + R.r.n + ' (' + (R.g.name || '') + ')';
+            var t = '📋 ' + polLabel(W.P) + ' · ' + nm + ' 월 ' + won(F.p);
+            if (F.dc) t += (F.ad ? ' + TV결합할인 되돌림 ' + won(F.ad) : '') + ' − 휴대폰 결합 ' + won(F.dc) + ' = ' + won(F.w);
+            else if (comb && W.id === 'hello') t += ' · 헬로비전 결합 할인은 상담 시 확인 (표는 미결합 요금)';
+            else if (comb && (W.id === 'sky' || R.c.id === 'pop')) t += ' · 결합 기준 요금이 이미 들어 있어요';
+            var cls = '';
+            if (R.ask) { t += ' · ⚠ 30% 요금할인 / 홈결합 중 아래에서 골라 주세요'; cls = 'warn'; }
+            var bw = parseInt(String(bill || '').replace(/[^\d]/g, ''), 10);
+            if (bw && bw !== F.w) { t += ' · ⚠ 청구금액을 직접 고쳤어요 (단가표 ' + won(F.w) + ')'; cls = 'warn'; }
+            if (A) {
+                var aw = parseInt(String(addFee || '').replace(/[^\d]/g, ''), 10);
+                t += A.w ? ' · 추가TV ' + A.n + '대 월 ' + won(A.w) : ' · 추가TV 월요금은 통신사 확인 필요';
+                if (aw && bw) t += ' → 월 합계 ' + won(bw + aw);
+            }
+            return [t, cls];
+        }
         function mfTvNone(v) { return /^(없음|x|-|미신청)$/i.test(String(v || '').trim()); }   // 유선 TV 요금제 '없음' (인터넷 단독)
         function mfXSvc(t) { t = String(t || '').trim(); return t && !MF_XNONE.test(t) ? t : ''; }
         var MF_DEALER_CAR = { '성연': 'U+', '수석': 'U+', '신창': 'SK', '에이탑': 'KT', '반추': 'KT' };   // 모바일 단가표가 없을 때 쓰는 기본값
