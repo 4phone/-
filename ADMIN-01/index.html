@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UQGaoG36+UZO2L3oWQDIHUM85BqXU/aPptPJ9u0VqvM='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-akJ4uwENqO7koz8eGRy4AmmIJTSR+SbI0jpC00vWcgY='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -1386,6 +1386,10 @@
         .dm-btn { width: 100%; margin-bottom: 8px; background: #FFF1D6; border-color: #E07F00; color: #6B4600; font-weight: 800; }
         .dm-r { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); }
         .dm-r .dm-st { font-weight: 800; color: #9A6A00; } .dm-r.ok .dm-st { color: #1E6B34; } .dm-r.miss .dm-st { color: #B3261E; }
+        .dm-mine-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 16px 0; }
+        .dm-mine-q { flex: 1 1 140px; min-width: 120px; height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; font: inherit; }
+        .dm-mine-tip { margin: 6px 16px 0; font-size: 12.5px; color: var(--muted); }
+        @media (max-width: 640px) { .dm-mine-body .dm-r { grid-template-columns: 1fr; gap: 4px; } .dm-mine-body .dm-r > .btn { justify-self: start; } }
         .clr-list { display: grid; gap: 8px; margin: 8px 0; max-height: 50vh; overflow: auto; } .clr-r { display: flex; gap: 8px; align-items: center; justify-content: space-between; border: 1px solid var(--line, #E3E5D8); border-radius: 10px; padding: 8px 10px; }
         .clr-r > div { min-width: 0; } .clr-s { font-size: 12.5px; color: #5B5E4A; overflow-wrap: anywhere; margin-top: 2px; } .clr-help { font-size: 12.5px; color: #5B5E4A; margin: 6px 0; }
         .dm-flow { font-size: 12.5px; color: var(--muted, #5B5E4A); margin: 2px 0 4px; overflow-wrap: anywhere; } .dm-miss { font-size: 12.5px; color: #B3261E; background: #FDECEA; border-radius: 8px; padding: 6px 8px; margin: 4px 0; }
@@ -2546,7 +2550,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-07.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-08.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -4649,6 +4653,7 @@
                 h('div', { class: 'box-bar' }, h('span', { class: 'box-count' }, '진행 ' + openN + '건, 완료 ' + list.filter(function (t) { return t.status === 'done' && !t.ext; }).length + '건' + (list.some(function (t) { return t.ext; }) ? ', 내일로 연장 ' + list.filter(function (t) { return t.ext; }).length + '건' : '')),
                     h('div', { class: 'actions' },
                         isBoss() ? null : h('button', { type: 'button', class: 'btn btn-sm btn-req', 'data-act': 'req-boss', 'data-fk': 'req-boss', title: '대표님 화면에 팝업으로 떠요 · 대표님이 확인하거나 대표님 업무에 넣으면 알려 드려요', onclick: reqSend }, '🙋 대표님께 요청' + (reqWait() ? ' (' + reqWait() + ' 대기)' : '')),
+                        isBoss() ? null : h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'dm-mine-task', title: '대표님께 받은 전달·업무 요청과 내가 보낸 요청을 다시 봐요', onclick: function () { dmMine(); } }, '📨 내 전달함'),
                         h('button', { type: 'button', class: 'btn btn-sm btn-report', 'data-fk': 'report-doing', onclick: function () { captureReport(list, 'doing'); } }, '진행중보고'),
                         h('button', { type: 'button', class: 'btn btn-sm btn-close', 'data-fk': 'report', title: '하루 마감 순서: 마감1 상담리스트 → 마감2 실적장표 → 마감3 업무 마감보고', onclick: function () { openCloseReport(); } }, h('span', { class: 'rpt-step' }, '마감3'), '업무 마감보고'))),
                 h('div', { class: 'panel' }, actBar(),
@@ -9728,6 +9733,62 @@
                 if (Date.now() - dmBeepAt > 20000) { dmBeepAt = Date.now(); try { estBeep(); } catch (e) { /* 무시 */ } }
             }, 1000);
         }
+        function dmFromOk(x) {   // 12-08.1: 직원끼리는 전달 X — 직원은 대표님(관리자)이 보낸 것만 받음 · 대표님은 직원 요청(q)도 받음
+            if (isBoss()) return true;
+            var f = staffById(x.fr); return !!(f && f.adm) && !x.q;
+        }
+        function dmMineRecv() { return (db.dms || []).filter(function (x) { return x.to === me && dmFromOk(x); }).sort(function (a, b) { return b.at - a.at; }); }
+        function dmMineSent() {   // 내가 보낸 요청 (대표님이 여러 명이면 한 줄로 묶음)
+            var g = {}, out = [];
+            (db.dms || []).filter(function (x) { return x.fr === me && x.q; }).sort(function (a, b) { return b.at - a.at; }).forEach(function (x) {
+                var k = x.at + '|' + x.t; if (g[k]) { g[k].to.push(x); return; } g[k] = { x: x, to: [x] }; out.push(g[k]);
+            });
+            return out;
+        }
+        function dmCopy(s) { copyText(s).then(function (ok) { toast(ok ? '내용을 복사했어요.' : '복사하지 못했어요. 글을 길게 눌러 직접 복사해 주세요.'); }); }
+        function dmMineNew() { return dmMineRecv().filter(function (x) { return !x.ack; }).length; }
+        function dmMine(tab) {   // 12-08.1 직원: 📨 내 전달함 (받은 전달 · 내가 보낸 요청) — 다른 직원이 주고받은 내역은 안 보임
+            var close = function () { var o = document.querySelector('[data-fk=dm-mine]'); if (o) o.remove(); };
+            close();
+            tab = tab === 's' ? 's' : 'r';
+            var qv = '', body = h('div', { class: 'dpop-body dm-mine-body' });
+            var recv = dmMineRecv(), sent = dmMineSent();
+            var hit = function (s) { return !qv || String(s || '').toLowerCase().indexOf(qv) >= 0; };
+            var paint = function () {
+                body.textContent = '';
+                var rows;
+                if (tab === 'r') {
+                    rows = recv.filter(function (x) { return hit(x.t + ' ' + (x.ref || '') + ' ' + staffName(x.fr)); }).slice(0, 100).map(function (x) {
+                        return h('div', { class: 'dm-r' + (x.ack ? ' ok' : ''), 'data-fk': 'dm-mine-r' },
+                            h('span', { class: 'dm-st' }, x.ack ? (x.w ? '📋 스업 추가 ' : '✅ 확인 ') + ibHms(x.ack) : '🔔 확인 전'),
+                            h('div', {}, h('b', {}, (x.w ? '📋 업무 요청 · ' : '📨 전달 · ') + staffName(x.fr) + ' 님'), h('div', { class: 'dm-flow' }, '받음 ' + ibTime(x.at)),
+                                h('div', { class: 'dpop-memo' }, x.t + (x.ref ? '\n— ' + x.ref : ''))),
+                            h('button', { type: 'button', class: 'btn btn-sm', title: '내용 복사', onclick: function () { dmCopy(x.t + (x.ref ? '\n— ' + x.ref : '')); } }, '복사'));
+                    });
+                    body.appendChild(rows.length ? h('div', {}, rows) : h('div', { class: 'dpop-empty' }, qv ? '찾는 내용이 없어요.' : '아직 받은 전달이 없어요.'));
+                } else {
+                    rows = sent.filter(function (o) { return hit(o.x.t + ' ' + (o.x.ref || '')); }).slice(0, 100).map(function (o) {
+                        var x = o.x, ack = o.to.filter(function (y) { return y.ack; })[0], qa = o.to.some(function (y) { return y.qa; }), rcv = o.to.some(function (y) { return y.rcv; });
+                        return h('div', { class: 'dm-r' + (ack ? ' ok' : ''), 'data-fk': 'dm-mine-s' },
+                            h('span', { class: 'dm-st' }, qa ? '📋 업무에 추가 ' + ibHms(ack.ack) : ack ? '✅ 확인 ' + ibHms(ack.ack) : rcv ? '👀 화면에 뜸' : '⏳ 보내는 중'),
+                            h('div', {}, h('b', {}, '🙋 대표님께 요청' + (ack ? ' · ' + staffName(ack.to) + ' 님 확인' : '')), h('div', { class: 'dm-flow' }, '보냄 ' + ibTime(x.at)),
+                                h('div', { class: 'dpop-memo' }, x.t + (x.ref ? '\n— ' + x.ref : ''))),
+                            h('button', { type: 'button', class: 'btn btn-sm', title: '내용 복사', onclick: function () { dmCopy(x.t); } }, '복사'));
+                    });
+                    body.appendChild(rows.length ? h('div', {}, rows) : h('div', { class: 'dpop-empty' }, qv ? '찾는 내용이 없어요.' : '아직 보낸 요청이 없어요.'));
+                }
+            };
+            var tb = function (k, label) { return h('button', { type: 'button', class: 'btn btn-sm' + (tab === k ? ' btn-primary' : ''), 'aria-pressed': tab === k ? 'true' : 'false', 'data-fk': 'dm-mine-' + k, onclick: function () { close(); dmMine(k); } }, label); };
+            var box = h('div', { class: 'dpop-back', 'data-fk': 'dm-mine', onclick: function (e) { if (e.target === this) close(); } },
+                h('div', { class: 'dpop', role: 'dialog', 'aria-modal': 'true', 'aria-label': '내 전달함' },
+                    h('div', { class: 'dpop-h' }, h('h3', {}, '📨 내 전달함'), h('button', { type: 'button', class: 'btn btn-sm btn-req', onclick: function () { close(); reqSend(); } }, '🙋 대표님께 요청'), h('button', { type: 'button', class: 'btn btn-sm', onclick: close }, '닫기 ✕')),
+                    h('div', { class: 'dm-mine-bar' }, tb('r', '받은 전달 ' + recv.length + (dmMineNew() ? ' (확인 전 ' + dmMineNew() + ')' : '')), tb('s', '보낸 요청 ' + sent.length),
+                        h('input', { type: 'search', class: 'dm-mine-q', placeholder: '내용 찾기', 'aria-label': '내 전달함에서 찾기', oninput: function () { qv = this.value.trim().toLowerCase(); paint(); } })),
+                    h('p', { class: 'dm-mine-tip' }, '나에게 온 것과 내가 보낸 것만 보여요. 다른 직원이 주고받은 내용은 안 보여요. (확인한 지 30일 지난 건 자동 정리)'),
+                    body));
+            paint();
+            document.body.appendChild(box);
+        }
         function dmWait() { return (db.dms || []).filter(function (x) { return x.fr === me && !x.ack; }).length; }
         function dmSend(pre) {   // 대표: 보낼 직원 · 내용
             if (!isBoss()) return;
@@ -9842,7 +9903,7 @@
             if (lo) { var lk = l.filter(function (x) { return x.fr === me; }).map(function (x) { return x.id + ':' + (x.rcv || 0) + ':' + (x.ack || 0) + ':' + (!x.ack && !x.rcv && Date.now() - x.at > DM_MISS_MS ? 1 : 0); }).join(','); if (dmListKey && lk !== dmListKey && !lo.contains(document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement : null)) { var sy = (lo.querySelector('.dpop-body') || {}).scrollTop || 0; dmList(); var nb = document.querySelector('[data-fk=dm-list] .dpop-body'); if (nb) nb.scrollTop = sy; } dmListKey = lk; } else dmListKey = '';
             l.forEach(function (x) { if (x.fr === me && x.ack && !dmSeen[x.id]) { dmSeen[x.id] = 1; toast(x.w ? '📋 ' + staffName(x.to) + ' 님이 업무 요청을 확인했어요 → 스업에 들어갔어요 (' + ibHms(x.ack) + '): ' + String(x.t).slice(0, 40) : x.q ? (x.qa ? '📋 ' + staffName(x.to) + ' 님이 요청을 업무에 넣었어요 (' + ibHms(x.ack) + '): ' : '✅ ' + staffName(x.to) + ' 님이 요청을 확인했어요 (' + ibHms(x.ack) + '): ') + String(x.t).slice(0, 40) : '✅ ' + staffName(x.to) + ' 님이 전달을 확인했어요 (' + ibHms(x.ack) + '): ' + String(x.t).slice(0, 40)); } else if (x.ack) dmSeen[x.id] = 1; });
             if (isBoss()) { var cut = Date.now() - 30 * 86400000, old = l.filter(function (x) { return x.ack && x.ack < cut; }); if (old.length) { db.dms = l.filter(function (x) { return !(x.ack && x.ack < cut); }); old.forEach(function (x) { tomb(x.id); }); commit(''); } }
-            var mine = l.filter(function (x) { return x.to === me && !x.ack; }).sort(function (a, b) { return a.at - b.at; }), d = mine[0];
+            var mine = l.filter(function (x) { return x.to === me && !x.ack && dmFromOk(x); }).sort(function (a, b) { return a.at - b.at; }), d = mine[0];
             if (!d) { if (dmEl) { dmEl.remove(); dmEl = null; dmShownId = ''; } dmAttn(false); return; }
             if (dmEl && dmShownId === d.id) return;
             var newRcv = mine.filter(function (x) { return !x.rcv; });   // 이 화면에 떴다고 바로 기록 (대표님이 '뜸' 시각을 봄)
@@ -21738,8 +21799,9 @@
                     nav,
                     isStaffUser()
                         ? h('div', { class: 'rail-foot' }, h('label', {}, '로그인 중'), h('div', { class: 'me-fixed', 'data-fixed-me': 'yes' }, staffName(me)), h('div', { class: 'acct-email' }, db.account.email),
+                            h('button', { type: 'button', class: 'btn btn-sm dm-btn', 'data-fk': 'dm-mine-open', onclick: function () { dmMine(); } }, '📨 내 전달함' + (dmMineNew() ? ' (확인 전 ' + dmMineNew() + ')' : '')),
                             h('button', { type: 'button', class: 'btn btn-sm', onclick: acctLogout }, '로그아웃'), h('button', { type: 'button', class: 'btn btn-sm', onclick: lock }, '잠그기'))
-                        : h('div', { class: 'rail-foot' }, isBoss() ? h('button', { type: 'button', class: 'btn btn-sm dm-btn', 'data-fk': 'dm-open', onclick: dmList }, '📨 전달 · 업무 확인' + (dmWait() ? ' (확인 전 ' + dmWait() + ')' : '')) : null, h('label', { for: 'me-sel' }, '내 이름'), meSel, h('button', { type: 'button', class: 'btn btn-sm', onclick: lock }, '잠그기'))),
+                        : h('div', { class: 'rail-foot' }, isBoss() ? h('button', { type: 'button', class: 'btn btn-sm dm-btn', 'data-fk': 'dm-open', onclick: dmList }, '📨 전달 · 업무 확인' + (dmWait() ? ' (확인 전 ' + dmWait() + ')' : '')) : h('button', { type: 'button', class: 'btn btn-sm dm-btn', 'data-fk': 'dm-mine-open', onclick: function () { dmMine(); } }, '📨 내 전달함' + (dmMineNew() ? ' (확인 전 ' + dmMineNew() + ')' : '')), h('label', { for: 'me-sel' }, '내 이름'), meSel, h('button', { type: 'button', class: 'btn btn-sm', onclick: lock }, '잠그기'))),
                 h('main', { class: 'main' }, appWarn, verNote(), pendingNote(), note, content, driveFooter())));
             mfMoving = false;
             clMemoPaint();   // 상담 메모 창: 화면을 새로 그려도 적던 내용 그대로
