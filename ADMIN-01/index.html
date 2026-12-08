@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DLej2Y72hD8vRq84JHE6Grae0REK57h6VM6+bTvuKJE='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Brp2/IMISH43cf6JDKGB5VrLtTHNjNDxFZEsnlD4pbo='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2551,7 +2551,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-08.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-08.3';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -9819,8 +9819,9 @@
             var nt = { id: id, title: ('📋 ' + staffName(d.fr) + ' 요청: ' + first).slice(0, 120), staffId: sid, due: today, priority: 'high', status: 'todo', memo: d.t + '\n— ' + staffName(d.fr) + ' 업무 요청 ' + ibHms(d.at) + (d.ref ? ' · ' + d.ref : ''), u: 0 };
             var open = db.tasks.filter(function (t) { return t.staffId === sid && !closed(t); }).sort(taskSort);
             var at = -1; open.forEach(function (t, i) { if (at < 0 && t.status === 'doing' && !t.ps && !t.ext) at = i; });
-            if (at < 0) open.forEach(function (t, i) { if (at < 0 && t.status === 'doing' && !t.ext) at = i; });   // 중지된 진행 중 업무라도 그 다음
-            open.splice(at + 1, 0, nt);
+            if (at < 0) open.forEach(function (t, i) { if (at < 0 && t.status === 'doing' && t.ps && t.pr && !t.ext) at = i; });   // 실업(화장실·식사 등)으로 잠깐 멈춘 업무도 '지금 하는 업무' (직접 [중지]한 업무는 아님)
+            if (at > 0) open.unshift(open.splice(at, 1)[0]);   // 12-08.3: 지금 하는 업무를 1번으로 올리고
+            open.splice(at >= 0 ? 1 : 0, 0, nt);   // 요청은 바로 다음(2번) · 하는 업무가 없으면 1번
             open.forEach(function (t, i) { if (t.ord !== i + 1) { t.ord = i + 1; if (t !== nt) stamp(t); } });
             db.tasks.push(stamp(nt));
             return nt;
