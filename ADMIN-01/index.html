@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-akJ4uwENqO7koz8eGRy4AmmIJTSR+SbI0jpC00vWcgY='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DLej2Y72hD8vRq84JHE6Grae0REK57h6VM6+bTvuKJE='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -365,6 +365,7 @@
         .sh-tk .main { max-width: 1580px; }
         .tlog-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: #FFF4E5; border: 1.5px solid #F0B45A; color: #7A4300; font-size: 14px; font-weight: 700; }
         .tlog-dlg { width: min(680px, calc(100vw - 24px)); }
+        .ib-man { margin-left: 6px; font-size: 12px; font-weight: 800; color: #6B4E00; background: #FFF1C2; border: 1px solid #E8C860; border-radius: 999px; padding: 1px 8px; }
         .ib-miss { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #FDECEC; color: #A61F1F; font-size: 12.5px; font-weight: 800; }   /* 11-20.5 */
         dialog.rec-dlg { width: min(820px, 96vw); }
         .rec-hints p { margin: 0 0 6px; padding: 8px 10px; border-radius: 8px; background: #FFF6E5; font-size: 14px; line-height: 1.5; }
@@ -2550,7 +2551,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-08.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-08.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -9608,7 +9609,7 @@
         }
         function ibNorm(x) { return ibPendApply(ibNorm0(x)); }
         function ibNorm0(x) {
-            return { id: x.id, t: x.t, kind: x.kind, label: String(x.label).slice(0, 60), dev: x.dev === 'm' ? 'm' : 'pc', ph: typeof x.ph === 'string' ? x.ph.slice(0, 12) : '', n4: typeof x.n4 === 'string' ? x.n4.replace(/\D/g, '').slice(-4) : '', ctk: x.ctk === 1 ? 1 : x.ctk === 0 ? 0 : -1, ctn: typeof x.ctn === 'string' ? x.ctn.slice(0, 30) : '', miss: x.miss === 1 ? 1 : 0, ai: aiIbNorm(x.ai), name: typeof x.name === 'string' ? x.name.slice(0, 20) : '', phone: typeof x.phone === 'string' ? x.phone.replace(/\D/g, '').slice(0, 11) : '',
+            return { id: x.id, t: x.t, kind: x.kind, label: String(x.label).slice(0, 60), dev: x.dev === 'm' ? 'm' : 'pc', ph: typeof x.ph === 'string' ? x.ph.slice(0, 12) : '', n4: typeof x.n4 === 'string' ? x.n4.replace(/\D/g, '').slice(-4) : '', ctk: x.ctk === 1 ? 1 : x.ctk === 0 ? 0 : -1, ctn: typeof x.ctn === 'string' ? x.ctn.slice(0, 30) : '', miss: x.miss === 1 ? 1 : 0, man: x.man === 1 ? 1 : 0, ai: aiIbNorm(x.ai), name: typeof x.name === 'string' ? x.name.slice(0, 20) : '', phone: typeof x.phone === 'string' ? x.phone.replace(/\D/g, '').slice(0, 11) : '',
                 chk: x.chk && typeof x.chk.by === 'string' ? { by: x.chk.by.slice(0, 20), at: Number(x.chk.at) || 0 } : null,
                 asg: x.asg && typeof x.asg.to === 'string' && x.asg.to ? { to: x.asg.to.slice(0, 20), by: String(x.asg.by || '').slice(0, 20), at: Number(x.asg.at) || 0 } : null,
                 cm: Array.isArray(x.cm) ? x.cm.filter(function (c) { return c && typeof c.id === 'string' && typeof c.text === 'string'; }).map(function (c) { return { id: c.id, by: String(c.by || '').slice(0, 20), em: String(c.em || ''), text: c.text.slice(0, 500), at: Number(c.at) || 0 }; }) : [] };
@@ -9672,6 +9673,7 @@
         }
         function ibAutoMemo(fresh) {
             if (!ibMemoOn() || !driveOn() || !fresh || !fresh.length) return false;
+            fresh = fresh.filter(function (x) { return !x.man; }); if (!fresh.length) return false;   // 12-08.2: 대표님이 적은 수기 인입으로는 상담 메모를 안 엶
             var now = Date.now(), rc = fresh.filter(function (x) { return x.kind === 'rcv' && x.t && now - x.t < 10 * 60000 && ibCallForMe(x) && !ibMemoWhy(x); });   // 010 등 휴대폰 + 연락처·가입 장부에 없는 번호만
             if (rc.length) { ibRcvMemo(rc[0]); return true; }   // 실제로 전화가 옴 → 그 휴대폰 담당 직원 화면에 상담하기 + 상담 메모 + 번호
             var kk = fresh.filter(function (x) { return x.kind === 'kakao' && x.t && now - x.t < 10 * 60000 && ibCallForMe(x); });
@@ -10816,12 +10818,12 @@
             var a = Object.create(null), lastM = -1e15, since = ibCiSince(), now = Date.now(), used = Object.create(null), mt = Object.create(null);
             var ps = items.slice().sort(function (p, q) { return p.t - q.t; });
             if (since) ps.forEach(function (x) {   // 버튼 하나에 전화 하나씩 (시각이 가장 가까운 앞 순서대로)
-                if (x.kind !== 'call' || x.t < since - CI_BEFORE) return;
+                if (x.kind !== 'call' || x.man || x.t < since - CI_BEFORE) return;   // 12-08.2: 수기 인입은 착신과 짝짓지 않음
                 var m0 = ibMark(x); if (m0 === 'test' || m0 === 'no' || m0 === 'nc') return;
                 for (var i = 0; i < rcv.length; i++) { var r = rcv[i]; if (used[r.id]) continue; if (x.t >= IB_KNOWN_FROM && !x.chk && ibKnownCust(r)) { if (r.t >= x.t) break; continue; } /* 12-01.16: 버튼 뒤 첫 전화가 기존 고객이면 그 버튼은 짝 없음(뒤 전화를 끌어오지 않음) · 12/1 15시 이후 새 기록만 · 이미 확인한 줄과 예전 기록은 예전 짝 그대로 */ if (r.t > x.t + CI_AFTER) break; if (r.t >= x.t - CI_BEFORE) { used[r.id] = x.id; mt[x.id] = r; break; } }
             });
             ps.forEach(function (x) {
-                if (x.kind !== 'call' || ibMark(x) === 'test') return;
+                if (x.kind !== 'call' || x.man || ibMark(x) === 'test') return;   // 12-08.2: 수기 인입은 PC·통화 없음 자동 제외 X
                 if (mt[x.id]) { if (x.dev === 'm') lastM = x.t; return; }   // 실제 통화 확인 → 자동 제외 안 함
                 if (x.dev !== 'm') { a[x.id] = 'pc'; return; }
                 if (x.t - lastM < IB_DUP_MS) a[x.id] = 'dup';
@@ -10988,6 +10990,50 @@
                 render(); toast('콜 인입 기록 ' + (res.removed != null ? res.removed : ids.length) + '건을 지웠어요.');
             }, function (e) { ib.deleting = false; render(); toast('지우지 못했어요. ' + driveErrText(e)); });
         }
+        function ibManAdd(pre) {   // 12-08.2 대표님: 수기 인입 추가 (대표번호 유선 등) → 서버 콜 인입 기록에 바로 (확인·담당·댓글·엑셀·순번 모두 같음)
+            if (!isBoss()) { toast('수기 인입은 대표님만 추가할 수 있어요.'); return; }
+            pre = pre || {};
+            var d0 = new Date(), hm0 = pad2(d0.getHours()) + ':' + pad2(d0.getMinutes());
+            openForm({
+                title: '✍ 수기 인입 추가', saveText: '인입 추가',
+                fields: [
+                    { key: 'kind', label: '종류', type: 'select', options: [{ v: 'call', t: '📞 전화' }, { v: 'sms', t: '✉️ 문자' }, { v: 'kakao', t: '💬 카톡' }, { v: 'mail', t: '📧 메일' }], value: pre.kind || 'call', half: true },
+                    { key: 'label', label: '들어온 곳', max: 60, value: pre.label || '대표번호 유선', half: true, quick: [{ label: '대표번호 유선', value: '대표번호 유선' }, { label: '매장 방문', value: '매장 방문' }, { label: '지인 소개', value: '지인 소개' }] },
+                    { key: 'date', label: '날짜', type: 'date', required: true, value: pre.date || ymd(d0), half: true },
+                    { key: 'time', label: '시각', type: 'time', required: true, value: pre.time || hm0, half: true },
+                    { key: 'name', label: '고객 이름 (선택)', max: 20, value: pre.name || '', half: true },
+                    { key: 'phone', label: '연락처 (선택)', max: 20, value: pre.phone || '', half: true, hint: '적으면 같은 번호의 앞선 인입과 자동으로 비교해요 (중복 인입).' },
+                    { key: 'src', label: '경로 (선택)', type: 'select', options: [{ v: '', t: '나중에 고르기' }].concat(IB_SRCS.map(function (v) { return { v: v, t: v }; })), value: pre.src || '', half: true },
+                    { key: 'asg', label: '담당 (선택)', type: 'select', options: [{ v: '', t: '나중에 정하기' }].concat(db.staff.slice().sort(byO).map(function (st) { return { v: st.name, t: st.name }; })), value: pre.asg || '', half: true },
+                    { key: 'text', label: '메모 (선택 · 댓글로 남아요)', type: 'textarea', rows: 3, max: 500, value: pre.text || '', hint: '예) SK 1G+TV 문의, 내일 오전 재통화' }
+                ],
+                validate: function (v) {
+                    var ph = digitsOnly(v.phone || ''); if (ph && !/^0\d{8,10}$/.test(ph)) return '연락처는 0으로 시작하는 9~11자리 번호로 적어 주세요. (모르면 비워 두세요)';
+                    var t = new Date(v.date + 'T' + (v.time || '00:00') + ':00').getTime();
+                    if (!(t > 0)) return '날짜와 시각을 확인해 주세요.';
+                    if (t > Date.now() + 300000) return '아직 오지 않은 시각이에요. 시각을 확인해 주세요.';
+                    if (t < Date.now() - 30 * 86400000) return '30일 안의 인입만 추가할 수 있어요.';
+                    return null;
+                },
+                onSave: function (v) {
+                    var t = new Date(v.date + 'T' + (v.time || '00:00') + ':00').getTime(), again = function () { ibManAdd(v); };
+                    toast('수기 인입을 올리고 있어요...');
+                    ibCallR('ibAdd', { kind: v.kind, label: String(v.label || '').trim().slice(0, 60) || '대표번호 유선', t: t, name: String(v.name || '').trim().slice(0, 20), phone: digitsOnly(v.phone || ''), asg: v.asg || '', text: String(v.text || '').trim().slice(0, 500) }, 20000).then(function (r) {
+                        if (r && r.id && v.src) {   // 경로는 팀 저장소 (줄마다 고르는 칸과 같음)
+                            if (!db.ibm) db.ibm = [];
+                            db.ibm.push(stamp({ id: 'ibm_' + r.id, iid: r.id, m: '', s: String(v.src).slice(0, 16), by: staffName(me), u: 0 }));
+                            commit('');
+                        }
+                        ib.busy = false; ibLoad(true);
+                        ib.per = null;   // 지난 기간을 보고 있어도 다시 받게
+                        toast('✍ 수기 인입을 추가했어요: ' + IB_KIND[v.kind][1] + ' · ' + (v.label || '대표번호 유선') + ' · ' + v.time + (v.name ? ' · ' + v.name : ''));
+                    }, function (e) {
+                        if (e && e.code === 'bad_action') toast('Apps Script가 예전 버전이라 수기 인입을 받지 못해요. drive-storage_1120-26.gs를 배포해 주세요.');
+                        else { toast('추가하지 못했어요: ' + driveErrText(e) + ' — 적은 내용으로 다시 열게요.'); setTimeout(again, 600); }
+                    });
+                }
+            });
+        }
         function ibMineNote(c) {
             if (db.account && db.account.email) return c.em === db.account.email || db.account.role === 'admin';
             return c.by === staffName(me);
@@ -11147,7 +11193,7 @@
         }
         function renderCalls() {
             var head = h('div', { class: 'page-head' }, h('h1', {}, '콜 인입'),
-                h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', 'data-fk': 'ib-refresh', onclick: function () { ib.busy = false; ibLoad(true); toast('새로 확인하고 있어요.'); } }, '새로고침')));
+                h('div', { class: 'actions' }, isBoss() && driveOn() ? h('button', { type: 'button', class: 'btn btn-primary', 'data-fk': 'ib-man-add', title: '대표번호 유선 전화처럼 자동으로 안 들어오는 인입을 직접 적어요 (대표님만)', onclick: function () { ibManAdd(); } }, '✍ 수기 인입 추가') : null, h('button', { type: 'button', class: 'btn', 'data-fk': 'ib-refresh', onclick: function () { ib.busy = false; ibLoad(true); toast('새로 확인하고 있어요.'); } }, '새로고침')));
             if (!driveOn()) return h('div', {}, head, h('div', { class: 'panel' }, h('div', { class: 'empty' }, '콜 인입은 구글 드라이브 공유 저장소를 연결한 기기에서 볼 수 있어요. 설정 → 공유 저장소에서 연결해 주세요.')));
             if (ib.rev < 0 && !ib.busy && !ib.err) loadOnce('ib', function () { ibLoad(true); });
             setTimeout(ibVsLoad, 0);
@@ -11207,7 +11253,7 @@
                 return h('div', { class: 'ib-row' + (x.chk ? ' done' : '') + (ib.sel[x.id] ? ' sel' : '') + (mk ? ' mk' : ''), 'data-ib': x.id },
                     h('div', { class: 'ib-time' }, h('span', { class: 'ib-no' + (mk ? ' off' : '') + (mk === 'dup' || mk === 'pc' || mk === 'nocall' || mk === 'nomatch' || mk === 'nca' || mk === 'old' ? ' auto' : ''), title: mk === 'old' ? '중복 인입: 이 번호로 앞서 들어온 인입이 있어요 (기존 고객) → 실 인입 순번에서 빠짐. 새 상담이면 [실 인입]' : mk === 'nca' ? '자동 비상담: ' + ibMemoWhy(x) + ' 전화라 상담이 아닌 것으로 봤어요. 이 날 이후 상담 리스트에 이 번호로 상담을 적으면 자동으로 실 인입으로 바뀌어요 (또는 [실 인입])' : mk === 'nomatch' ? '자동 미인입: 전화 온 뒤 30분이 지나도 상담 리스트에 이 번호가 없어요. 늦게라도 상담 리스트에 연락처를 적으면 (몇 시간·며칠 뒤라도) 자동으로 실 인입으로 바뀌어요 (또는 [실 인입])' : mk === 'nocall' ? '자동 제외: 버튼을 누른 뒤 3분 안에 착신 휴대폰에 온 전화가 없어요 (전화를 걸지 않음). 실제로 통화했으면 [실 인입]' : mk === 'dup' ? '자동 제외: 바로 전(3분 안)에 모바일에서 누른 전화가 또 있어요 — 같은 손님이 여러 번 누른 것으로 봤어요. 실제로 따로 온 전화면 [실 인입]' : mk === 'pc' ? '자동 제외: PC에서 누른 전화 버튼이에요 (PC는 바로 전화가 걸리지 않아요). 실제로 통화했으면 [실 인입]' : mk ? '실 인입 아님 (순번 없음)' : ymd(new Date(x.t)) + ' 실 인입 ' + no + '번째' }, mk ? IB_MK_TXT[mk] : no + '번'), pickBox ? h('label', { class: 'ib-pick' }, pickBox, ibTime(x.t)) : ibTime(x.t)),
                     h('div', { class: 'ib-kind k-' + x.kind }, k[0] + ' ' + k[1]),
-                    h('div', { class: 'ib-main' }, h('div', { class: 'ib-label' }, x.label, x.miss ? h('b', { class: 'ib-miss', title: '못 받은 전화 (통화 중에 온 전화 포함) — 다시 걸어 주세요' }, '📵 부재중 · 다시 걸기') : null),
+                    h('div', { class: 'ib-main' }, h('div', { class: 'ib-label' }, x.label, x.man ? h('b', { class: 'ib-man', title: '대표님이 직접 적은 인입 (자동 기록 아님)' }, '✍ 수기') : null, x.miss ? h('b', { class: 'ib-miss', title: '못 받은 전화 (통화 중에 온 전화 포함) — 다시 걸어 주세요' }, '📵 부재중 · 다시 걸기') : null),
                         h('div', { class: 'ib-sub' }, x.kind === 'rcv' ? h('span', { class: 'ib-dev' }, '직접 전화', (function () { var w = ibMemoWhy(x); return w && w !== '번호 안 옴' ? h('b', { class: 'ib-ctk' + (w === '유선·대표번호' ? ' tel' : ''), title: '이 전화는 상담 메모를 자동으로 열지 않았어요 (010 휴대폰 · 연락처·가입 장부에 없는 번호만 열어요)' }, w === '유선·대표번호' ? ' ☎ 유선·대표번호' + (x.ctn ? ' · 📇 ' + x.ctn : '') : w === '저장된 연락처' ? ' 📇 저장된 연락처' + (x.ctn ? ' · ' + x.ctn : '') : ' 📇 가입 고객')   /* 연락처 이름은 줄바꿈해서 다 보임 */ : x.ctk === 0 ? h('b', { class: 'ib-ctk new' }, ' 🆕 미등록 번호') : null; })(), aiBadge(x)) : h('span', { class: 'ib-dev' }, x.dev === 'm' ? '모바일' : 'PC'),
                             x.name ? h('b', {}, x.name) : null,
                             x.phone ? h('a', { href: 'tel:' + x.phone, class: 'ib-phone' }, mfPhone(x.phone)) : null,
