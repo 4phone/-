@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Brp2/IMISH43cf6JDKGB5VrLtTHNjNDxFZEsnlD4pbo='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Sk2urBd5gCsCQGpeToIXjn4HYs5c+F2lJNE4jPNc3zs='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -808,6 +808,10 @@
         .cl-stpick { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
         .cl-stpick .cl-chip[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--scr, rgba(62,68,30,.35)); }
         .cl-meta { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+        .cl-tbl tr.cl-dsep td { background: #F2F4E8; border-top: 2px solid #C9CFB0; padding: 6px 12px; font-size: 13.5px; color: #2F3A1E; white-space: nowrap; }
+        .cl-tbl tr.cl-dsep.today td { background: #FFF6CF; border-top-color: #E3C24A; }
+        .cl-dsep-d { font-weight: 800; margin-right: 10px; } .cl-dsep-n { color: #0E2E34; font-size: 15px; margin-right: 10px; } .cl-dsep-s { color: #1565C0; font-weight: 700; }
+        .cl-dayn { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; }
         .cl-ctp { display: table; margin-top: 3px; padding: 0 5px; border-radius: 999px; background: #E5F6EC; color: #1E7A4C; border: 1px solid #A9DDBF; font-size: 10px; line-height: 16px; font-weight: 800; white-space: nowrap; }
         .cl-ctp.bad { background: #FFF1F0; color: #C62828; border-color: #F3B6B1; }
         .btn.ct-done, .btn.ct-done:disabled { background: #E5F6EC; color: #1E7A4C; border-color: #A9DDBF; opacity: 1; cursor: default; font-weight: 800; }
@@ -827,6 +831,8 @@
             .cl-tbl tr.cl-r td:first-child::before { content: none; }
             .cl-tbl tr.cl-r td:first-child div { margin: 0; } .cl-tbl tr.cl-r td:first-child .cl-st { margin: 0; }
             .cl-tbl tr.cl-sec td, .cl-tbl tr.cl-hdr td { display: block; }
+            .cl-tbl tr.cl-dsep { border: none; border-radius: 8px; margin: 14px 0 6px; } .cl-tbl tr.cl-dsep td { display: block; white-space: normal; border-top: none; border-radius: 8px; }
+            .cl-tbl tr.cl-dsep td::before { content: none; } .cl-tbl tr.cl-r td:first-child .cl-dayn { display: inline; margin: 0; }
             .cl-tbl tr.cl-sec td::before, .cl-tbl tr.cl-hdr td::before { content: none; }
             .cl-tbl tr.cl-hdr { display: none; }
             .cl-form { grid-template-columns: minmax(0, 1fr); }
@@ -2551,7 +2557,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-08.3';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-09.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -17254,7 +17260,32 @@
             var tw = 0; cols.forEach(function (c) { tw += clW(c); });
             var colg = h('colgroup', {}, cols.map(function (c) { return h('col', { style: 'width:' + (clW(c) * 100 / tw).toFixed(2) + '%' }); }));
             var thead = h('thead', {}, h('tr', {}, cols.map(function (c) { return h('th', { title: clColKind(c) === 'no' ? '순번' : c.l }, clHead(c)); })));
-            var body = h('tbody', {}, shown.map(function (r) {
+            /* 12-08.4: 날짜별 건수 (지금 보이는 줄 기준 · 찾기·상태 거르기도 따라감) · 그날 몇 번째 (순번 작은 쪽이 1) */
+            var dI = kinds.indexOf('date'), nI = kinds.indexOf('no'), dCnt = {}, dSale = {}, dRank = {}, dOf = {}, dTd = ymd(new Date());
+            if (dI >= 0) {
+                var dRows = {};
+                shown.forEach(function (r, i) { if (r.ty !== 'row') return; var dd = dOf[r.id] = String(r.v[cols[dI].k] || '').slice(0, 10); if (!dd) return; dCnt[dd] = (dCnt[dd] || 0) + 1; if (r.st === 'sale') dSale[dd] = (dSale[dd] || 0) + 1; (dRows[dd] = dRows[dd] || []).push({ r: r, i: i }); });
+                Object.keys(dRows).forEach(function (dd) {
+                    var L = dRows[dd], nv = function (o) { var v = nI >= 0 ? parseFloat(String(o.r.v[cols[nI].k] || '').replace(/[^\d.]/g, '')) : NaN; return isFinite(v) ? v : null; };
+                    var byNo = L.every(function (o) { return nv(o) != null; });
+                    L.slice().sort(function (a, b) { return byNo ? nv(a) - nv(b) : b.i - a.i; }).forEach(function (o, k) { dRank[o.r.id] = k + 1; });
+                });
+            }
+            var dPrev = null, dRowsOut = [];
+            shown.forEach(function (r) {
+                if (dI >= 0 && r.ty === 'row') {
+                    var dd = dOf[r.id] || '';
+                    if (dd && dd !== dPrev) {
+                        dRowsOut.push(h('tr', { class: 'cl-dsep' + (dd === dTd ? ' today' : ''), 'data-day': dd }, h('td', { colspan: cols.length },
+                            h('span', { class: 'cl-dsep-d' }, '📅 ' + koDate(dd) + (dd === dTd ? ' · 오늘' : '')), h('b', { class: 'cl-dsep-n' }, '상담 ' + dCnt[dd] + '건'),
+                            dSale[dd] ? h('span', { class: 'cl-dsep-s' }, '판매성공 ' + dSale[dd] + '건') : null)));
+                    }
+                    if (dd) dPrev = dd;
+                }
+                dRowsOut.push(r);
+            });
+            var body = h('tbody', {}, dRowsOut.map(function (r) {
+                if (r.nodeType) return r;   // 날짜 줄
                 if (r.ty === 'sec') return h('tr', { class: 'cl-sec', 'data-row': r.id, style: r.c ? '--sb:#' + r.c : false, onclick: function () { clEdit(s, r); } }, h('td', { colspan: cols.length }, r.v.t || ''));
                 if (r.ty === 'hdr') return h('tr', { class: 'cl-hdr', 'data-row': r.id, onclick: function () { clEdit(s, r); } }, cols.map(function (c) { return h('td', {}, c.l); }));
                 var hex = clRowHex(r), si = clStInfo(r.st);
@@ -17267,6 +17298,7 @@
                         var cellBody = longV ? [h('div', { class: 'cl-clip' + (opened ? ' open' : '') }, shownV), h('button', { type: 'button', class: 'cl-more', 'data-act': 'cl-more', onkeydown: function (e) { e.stopPropagation(); }, onclick: function (e) { e.stopPropagation(); var on = !this.previousSibling.classList.contains('open'); this.previousSibling.classList.toggle('open', on); this.textContent = on ? '▲ 접기' : '▼ 더보기'; if (on) cl.open[r.id] = 1; else delete cl.open[r.id]; } }, opened ? '▲ 접기' : '▼ 더보기')] : shownV;
                         var td = h('td', { 'data-l': clHead(c), class: (kd === 'wide' ? 'wide' : kd === 'mid' ? 'mid' : kd === 'ph' ? 'ph' : (kd === 'date' || kd === 'time' || kd === 'staff' || kd === 'no') ? 'nw' : /위치/.test(c.l) ? 'loc' : '') + (v ? '' : ' blank'), style: css || false }, cellBody);
                         if (i === 0) { var grip = h('span', { class: 'cl-grip', title: '끌어서 순서 바꾸기', 'aria-label': '끌어서 순서 바꾸기', 'data-act': 'cl-grip' }, '⠿'); td.insertBefore(grip, td.firstChild); clDragRow(s, grip); }
+                        if (i === 0 && dRank[r.id]) td.appendChild(h('span', { class: 'cl-dayn', title: '그날 ' + dRank[r.id] + '번째 상담 (그날 ' + dCnt[dOf[r.id]] + '건 중)' }, '그날 ' + dRank[r.id] + '번째'));
                         if (i === 0) { td.classList.remove('blank'); var kk = kOf(r); if (kk !== 'net') td.appendChild(h('span', { class: 'cl-ktag k-' + kk }, kk === 'mob' ? '📱 모바일' : '🧴 렌탈')); td.appendChild(h('div', {}, h('span', { class: 'cl-st' + (hex && clLight(hex) ? ' lt' : ''), style: hex ? '--sb:#' + hex : '--sb:#9AA088' }, si && r.st !== 'etc' ? si[1] : (r.st === 'etc' ? '기타 색' : '보통')), r.ctp === 'ok' ? h('span', { class: 'cl-ctp', title: '구글 연락처에 가망 번호로 저장됨' }, '📇저장') : r.ctp === 'cust' ? h('span', { class: 'cl-ctp', title: '이미 가입 고객 번호' }, '📇가입') : r.ctp === 'fail' ? h('span', { class: 'cl-ctp bad', title: '가망 번호 저장 실패 — 줄을 눌러 다시 저장' }, '📇실패') : null));
                             if (r.st === 'sale') td.appendChild(h('button', { type: 'button', class: 'cl-idr', 'data-act': 'cl-row-idr', title: '신분증 요청으로 가서 이 상담 내용으로 채우기', onclick: function (e) { e.stopPropagation(); clRowToIdr(s, r); }, onkeydown: function (e) { e.stopPropagation(); } }, h('span', {}, '🪪신분증'), h('span', {}, '요청'))); }
                         return td;
