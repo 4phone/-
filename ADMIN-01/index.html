@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Sk2urBd5gCsCQGpeToIXjn4HYs5c+F2lJNE4jPNc3zs='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J7Mv8CV6ansd1pVCexp67b+qGe2y7NJp4byXc+PWwBU='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2557,7 +2557,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-09.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-10.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -8760,7 +8760,12 @@
             if (vs.length > 1) return { why: dl.name + ' ' + model + ' · ' + tyK + ' · ' + top + 'K 구간 단가가 ' + vs.join('/') + '만으로 여러 개라 직접 골라 주세요' };
             var hit = cands[0], fee = Math.round(hit.v * 10000), tierTxt = (hitBest ? String(hit.tname || '').replace(/\s*\(.*$/, '') + '(' + plan + ')' : top === 999 ? String(hit.tier) : top + 'K구간') + (PI && !hitBest ? ' [' + PI.name + (PI.w ? ' 기본료 ' + won(PI.w) : '') + ' · ' + PI.g + (PI.z ? ' · ' + PI.z : '') + ']' : '');
             // 부가서비스 추가 · 차감
-            var lte = cls === '저가', ex = String(rec.extra || ''), tok = /미유치|미가입|없음/.test(ex) && ex.length <= 6 ? [] : mfXParts(ex, false).concat(ex.split(/\s+/).map(mfXNorm).filter(function (w) { return w.length >= 2; })), adj = 0, notes = [], warn = [];
+            var lte = cls === '저가', AD = feeAddonAdj(dl, rec, lte, tyK, pk, dc, hit), adj = AD.adj, notes = AD.notes, warn = AD.warn;
+            var pd = feePayDeduct(dl, rec, hit, mk, lte); if (pd.amt) { adj += pd.amt; notes.push(pd.note); } else if (pd.warn) warn.push(pd.warn);
+            return { fee: fee, adj: adj, src: dl.name + ' ' + model + (cap ? '' : '(256G)') + ' · ' + tyK + (dc ? '·' + dc : '') + ' · ' + tierTxt + ' ' + hit.v + '만' + (notes.length ? ' · 부가 ' + notes.join(', ') : '') + (warn.length ? ' · ' + warn.join(' / ') : '') };
+        }
+        function feeAddonAdj(dl, rec, lte, tyK, pk, dc, hit) {   // 12-10.1: 부가서비스 추가 · 미유치 차감 (regFeeMobile 에서 떼어 냄 · 단가를 직접 적은 줄에도 씀)
+            var ex = String(rec.extra || ''), tok = /미유치|미가입|없음/.test(ex) && ex.length <= 6 ? [] : mfXParts(ex, false).concat(ex.split(/\s+/).map(mfXNorm).filter(function (w) { return w.length >= 2; })), adj = 0, notes = [], warn = [];
             var dnote = (dl.notes || []).join(' ');
             if (feeKwMode(dl)) { var kg = feeAddonKw(dl, rec, lte); adj += kg.adj; notes = notes.concat(kg.notes); warn = warn.concat(kg.warn); }   // 키워드가 적힌 부가 정책 (성연): 정확히 맞춤 · 묶음 미유치
             else (dl.addons || []).forEach(function (a) {
@@ -8776,8 +8781,43 @@
                     else if (mm && exempt) warn.push(a.name.slice(0, 14) + ' 미유치 차감은 요금제 예외라 뺐어요');
                 }
             });
-            var pd = feePayDeduct(dl, rec, hit, mk, lte); if (pd.amt) { adj += pd.amt; notes.push(pd.note); } else if (pd.warn) warn.push(pd.warn);
-            return { fee: fee, adj: adj, src: dl.name + ' ' + model + (cap ? '' : '(256G)') + ' · ' + tyK + (dc ? '·' + dc : '') + ' · ' + tierTxt + ' ' + hit.v + '만' + (notes.length ? ' · 부가 ' + notes.join(', ') : '') + (warn.length ? ' · ' + warn.join(' / ') : '') };
+            return { adj: adj, notes: notes, warn: warn };
+        }
+        function feeHandInfo(rec, feeWon) {   // 12-10.1: 액면단가를 직접 적은 모바일 줄 → 요금제 구간·이름 다시 찾기 + 부가 추가&차감(부가 미유치 · 유통망 지원금 미적용) 자동
+            rec = JSON.parse(JSON.stringify(rec || {})); delete rec.fee; delete rec.adj; delete rec.fa;
+            try { ['plan', 'model', 'type', 'dealer', 'carrier', 'extra', 'ins'].forEach(function (k) { if (typeof rec[k] === 'string') rec[k] = rec[k].normalize('NFC'); }); } catch (eN) { /* 예전 브라우저 */ }
+            var model = String(rec.model || ''), ty = String(rec.type || '');
+            if (/선불|모빙/i.test(model + ' ' + ty + ' ' + (rec.dealer || ''))) return null;
+            var b = mfPolBase(rec.dealer, rec.carrier); if (b.st !== 'dl') return null;
+            var dl = b.dl, a = null; try { a = regFeeMobile(JSON.parse(JSON.stringify(rec))); } catch (eA) { a = null; }
+            if (feeUsedOf(rec) || fee2ndCode(model)) return a && a.fee ? { adj: +a.adj || 0, tiers: [], calc: a, msg: '단가표 계산 ' + (a.fee / 10000) + '만' + (a.adj ? ' · 부가 ' + (a.adj / 10000) + '만' : '') } : null;   // 중고 · 2nd 는 그쪽 정책 그대로
+            var mk = feeMdlKey(model), cap = feeCap(model), tyK = /번호이동|MNP/i.test(ty) ? 'MNP' : /신규|010/.test(ty) ? '010' : /재가입|기변/.test(ty) ? '기변' : '';
+            var plan = String(rec.plan || ''), pk = feeNorm(plan), PI = plan ? feePlanInfo(dl.carrier, plan, /덤/.test(plan + ' ' + (rec.extra || ''))) : null;
+            var dc = rec.disc === '공시' ? '공시' : rec.disc === '선약' ? '선약' : '', fw = Math.round(+feeWon || 0) / 10000, cls = '', code = '', tiers = [], tiersX = [];
+            if (mk) (dl.tables || []).forEach(function (t) {
+                if (!t.cm || !t.mk) return;
+                t.rows.forEach(function (r, ri) {
+                    var m = t.mk[ri]; if (!m || feeMdlKey(m[0]) !== mk) return;
+                    if (m[1] !== '*' && m[1] !== (cap || '256G')) return;
+                    cls = m[2]; if (!code) code = r[0];
+                    if (fw) t.cm.forEach(function (c, ci) {
+                        if (!c || (tyK && c[3] !== tyK)) return;
+                        var v = parseFloat(String(r[ci]).replace(/,/g, '')); if (!isFinite(v) || Math.abs(v - fw) > 0.001) return;
+                        var same = !dc || !c[4] || c[4] === dc, lab = String(c[0]).trim() + (tyK ? '' : ' ' + c[3]) + (c[4] && !(dc && same) ? '·' + c[4] : ''), L = same ? tiers : tiersX; if (L.indexOf(lab) < 0) L.push(lab);
+                    });
+                });
+            });
+            if (!tiers.length) tiers = tiersX;   // 그 할인(공시·선약) 칸이 비어 있으면 다른 할인 칸 (단가표 자동 계산과 같게)
+            var lte = cls === '저가', AD = feeAddonAdj(dl, rec, lte, tyK, pk, dc, { code: code }), adj = AD.adj, notes = AD.notes.slice(), warn = AD.warn.slice();
+            var pd = feePayDeduct(dl, rec, { code: code }, mk, lte); if (pd.amt) { adj += pd.amt; notes.push(pd.note); } else if (pd.warn) warn.push(pd.warn);
+            var zt = PI && /^\d/.test(PI.z || '') ? PI.z.replace(/\s*구간.*$/, '') : '', tz = tiers.map(function (x) { var m = /^(\d+(?:\.\d+)?)\s*구간/.exec(x); return m ? m[1] : ''; }).filter(Boolean);
+            var msg = [];
+            if (plan) msg.push('요금제 ' + (PI ? PI.name + ' → ' + PI.g + (PI.z ? ' (' + PI.z + ')' : '') : plan + ' (요금제군 표에 없어 구간 모름)'));
+            if (fw) msg.push(tiers.length ? (fw + '만 = ' + tiers.slice(0, 3).join(' / ')) : (fw + '만은 ' + dl.name + ' 단가표 ' + (model || '모델') + (tyK ? ' ' + tyK : '') + ' 칸에 없어요'));
+            if (zt && tz.length && tz.indexOf(zt) < 0) warn.unshift('요금제는 ' + zt + '구간인데 적은 단가는 ' + tz[0] + '구간 금액이에요');
+            if (a && a.fee && fw && Math.round(a.fee) !== Math.round(fw * 10000)) msg.push('단가표 계산 ' + (a.fee / 10000) + '만');
+            msg.push('부가 추가&차감 ' + (adj ? (adj > 0 ? '+' : '') + adj / 10000 + '만' + (notes.length ? ' (' + notes.join(', ') + ')' : '') : '없음'));
+            return { adj: adj, notes: notes, warn: warn, tiers: tiers, PI: PI, calc: a, msg: msg.join(' · ') + (warn.length ? ' · ⚠ ' + warn.join(' / ') : '') };
         }
         /* ---------- 💰 모바일 비구매(중고폰·자급제·유심단독) → 거래처 중고 정책 금액 (11-10.1) ---------- */
         function feeUsedOf(rec) { return /비구매/.test(String(rec.type || '')) || /중고|자급|유심|usim|omd|후불/i.test(String(rec.model || '')); }
@@ -9525,6 +9565,10 @@
                             if (r.kind === 'mobile' && !adjHand) { if (a2.adj) r.adj = String(a2.adj); else delete r.adj; }
                             reMsg = ' 액면단가 ' + (+before.fee ? (+before.fee / 10000) + '만 → ' : '') + (a2.fee / 10000) + '만' + (r.kind === 'mobile' && !adjHand && (r.adj || '') !== (before.adj || '') ? ' · 부가 ' + ((+r.adj || 0) / 10000) + '만' : '') + '으로 다시 계산했어요.';
                         } else reMsg = ' (액면단가 다시 계산 못 함: ' + (a2 && a2.why ? a2.why : '단가표 확인') + ' — 액면단가를 직접 확인해 주세요)';
+                    }
+                    if (r.kind === 'mobile' && feeHand && +r.fee && !adjHand && !r.adj && r.type !== '렌탈') {   // 12-10.1: 단가를 직접 적으면 부가 추가&차감(부가 미유치 · 유통망 지원금 미적용)만 단가표 정책으로
+                        var hI = null; try { hI = feeHandInfo(r, +r.fee); } catch (e4) { hI = null; }
+                        if (hI) { if (hI.adj) r.adj = String(hI.adj); reMsg += ' ' + hI.msg + '.'; }
                     }
                     var ch = Object.keys(GL_REG_COL).concat(['addr']).filter(function (f) { return f !== 'kind' && (r[f] || '') !== (before[f] || '') && (r[f] || f === 'adj' || f === 'fee'); });
                     if (v.instDate) { r.instDate = v.instDate; r.inst = true; } else { delete r.instDate; }
@@ -20984,13 +21028,27 @@
             if (k === '번호' || k === '일련번호') return t.trim() ? t.trim().slice(0, 8000) : null;
             return glParseInput(t);
         }
+        function gllFeeHand(E, r, c, v, list) {   // 12-10.1: 모바일 줄 액면단가를 직접 적으면 → 요금제 구간·이름 다시 찾기 + 부가 추가&차감 칸이 비어 있으면 정책 금액 (같은 되돌리기 묶음) → 알림 글
+            try {
+                var S = E.S, H = glHead(S), lab = gllLabOf(S); if (!H || gllKey(gllHeadText(S, c)) !== '액면단가') return '';
+                var fee = typeof v === 'number' ? v : glNum(v); if (typeof fee !== 'number' || !isFinite(fee) || fee <= 0) return '';
+                if (fee < 1000) fee = fee * 10000;   // 97 → 97만
+                var kind = String(gllRaw(S, r, H.kind) == null ? '' : gllRaw(S, r, H.kind)); if (!/^모바일/.test(kind) || glIsCancel(kind)) return '';
+                var rec = gllRowRec(S, glCalcOf(E), r, lab); if (rec.kind !== 'mobile') return '';
+                var hI = feeHandInfo(rec, fee); if (!hI) return '';
+                var ac = lab['부가추가&차감'], cur = ac ? gllRaw(S, r, ac) : null, curN = cur == null || cur === '' ? 0 : glNum(cur), empty = cur == null || cur === '' || curN === 0;
+                if (ac && hI.adj && empty && !gllIsF(cur)) { list.push([r, ac, hI.adj]); return '✓ ' + hI.msg + ' → 부가 추가&차감 칸에 넣었어요'; }
+                if (ac && hI.adj && !empty && curN !== hI.adj) return hI.msg + ' (부가 추가&차감 칸은 이미 ' + (typeof curN === 'number' && isFinite(curN) ? curN / 10000 + '만' : String(cur)) + '이라 그대로 뒀어요)';
+                return hI.msg;
+            } catch (e) { return ''; }
+        }
         function gllPick(E, r, c, anchor, after) {
             gllPopClose();
             var S = E.S, raw = gllRaw(S, r, c), isF = gllIsF(raw), H0 = glHead(S), inBook = !!(H0 && r > H0.r && c <= glLedgerLast(S, H0)), lab = inBook ? gllHeadText(S, c) : glColName(c) + r + ' 칸', can = glCan(), boss = isBoss();
             var box = h('div', { class: 'gll-pop', role: 'dialog', 'aria-label': lab + ' 고르기' });
             var close = h('button', { type: 'button', class: 'gll-pop-x', 'aria-label': '닫기', onclick: gllPopClose }, '✕');
             box.appendChild(h('div', { class: 'gll-pop-h' }, h('b', {}, lab), h('span', { class: 'gll-pop-ref' }, glColName(c) + r), close));
-            var done = function (v) { gllPopClose(); if (glSetR(E, [[r, c, v]])) { if (after) after(); render(); } };
+            var done = function (v) { gllPopClose(); var L0 = [[r, c, v]], hm = inBook ? gllFeeHand(E, r, c, v, L0) : ''; if (glSetR(E, L0)) { if (after) after(); render(); if (hm) toast(hm); } };
             if (isF && !E.fOk) {
                 box.appendChild(h('p', { class: 'gll-pop-f' }, '자동 계산 칸이에요 (엑셀 수식): ', h('b', {}, gllTxt(E, r, c) || '빈칸')));
                 if (boss) box.appendChild(h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { if (!confirm(lab + ' 칸은 수식으로 계산돼요. 수식 대신 직접 값을 적을까요?\n(되돌리기로 수식을 되살릴 수 있어요)')) return; E.fOk = true; gllPick(E, r, c, anchor, after); E.fOk = false; } }, '수식 대신 직접 적기'));
