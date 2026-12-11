@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kuErqlXNLIVlSN6o+DMeJxLEvRc4hBo+K5UkiZmUl0o='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/dD7PMDHvvHAvfRBhJvhwri/kCP4Lua603BCJaNTp7o='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2563,7 +2563,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-11.10';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-11.11';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -3507,12 +3507,23 @@
             else if (s === 'doing') { if (!t.st) t.st = now; delete t.fin; }      // 완료 → 다시 진행 중: 처음 시작 시각은 그대로
             else { pauseEnd(t, now); t.fin = now; }   // 중지 중에 완료하면 중지 시간까지 합산
             t.status = s;
+            if (s === 'doing' && !t.ps && !t.ext) actAutoEnd(t.staffId, now, t);   // 12-11.11: 스업을 진행 중으로 → 그 직원의 실업은 자동 종료
             return true;
+        }
+        function actAutoEnd(sid, now, t) {   // 12-11.11: 실업 하다가 스업을 시작(진행 중·재시작)하면 진행 중인 실업을 그 시각으로 종료 (시간 기록 · 완료로 보임)
+            if (!sid || !db || !db.acts) return null;
+            var a = actRunning(sid); if (!a) return null;
+            now = now || Date.now();
+            a.e = Math.max(now, a.s + 1); stamp(a);
+            if (sid === me) { actUi.pick = ''; actUi.etc = ''; }
+            var msg = '⏱ 실업 "' + a.k + '" ' + actDur(a.e - a.s) + ' 기록하고 자동 종료했어요' + (t && t.title ? ' → 📋 "' + String(t.title).slice(0, 30) + '" 진행 중' : '') + '.';
+            setTimeout(function () { try { toast(msg); requestSync(0); } catch (e) { /* 알림만 못 띄움 */ } }, 30);   // 실업은 바로 서버에 올림
+            return a;
         }
         function togglePause(t) {   // 진행 중: [중지] ↔ [재시작] (중지한 시간은 소요시간에서 뺌)
             if (t.status !== 'doing') return;
             var now = Date.now();
-            if (t.ps) { var p0 = t.ps; pauseEnd(t, now); stamp(t); commit('다시 시작했어요. ⏸ ' + clockText(p0) + ' → ▶ ' + clockText(now) + ' (' + durText(now - p0) + ' 쉰 시간은 빼고 계산해요)'); }
+            if (t.ps) { var p0 = t.ps; pauseEnd(t, now); stamp(t); actAutoEnd(t.staffId, now, t); commit('다시 시작했어요. ⏸ ' + clockText(p0) + ' → ▶ ' + clockText(now) + ' (' + durText(now - p0) + ' 쉰 시간은 빼고 계산해요)'); }   // 12-11.11: 재시작해도 실업 자동 종료
             else { t.ps = now; delete t.pr; stamp(t); commit('업무를 잠시 중지했어요. (' + clockText(now) + ') 다시 할 때 [재시작]을 눌러 주세요.'); }
         }
         function pauseEnd(t, now) {   // 중지 끝: 쉰 시간 합계 + 중지·재시작 기록
