@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wW1K8vOEkdP40HdqW9QdBw22pPdALsvo8SMZP3WadXk='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5CVQW/udiYNPYfZHZET02WsUz1UO9moUuJ8hFtMrT6c='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2563,7 +2563,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-11.8';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-11.9';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -12635,7 +12635,7 @@
                     var gmax = r.gd && c.guide[r.gd] ? c.guide[r.gd][2] : null;
                     rows.push(h('tr', { class: 'pol-row' + (polOn[key] ? ' on' : ''), 'data-key': key, onclick: function () { polOn[key] = !polOn[key]; this.classList.toggle('on', !!polOn[key]); polLast = polOn[key] ? { key: key, c: c, r: r, g: g } : (polLast && polLast.key === key ? null : polLast); if (!polOn[key] && polPick && polPick.key === key) { polPick = null; render(); } clMemoAuto(); } },
                         h('td', {}, r.n, polTvLine(c, r), polTvInline(c, r, g, key), polPreInline(c, r, g, key), f.warn ? h('span', { class: 'pol-warn' }, '⚠ ' + f.warn) : null, r.nt ? h('span', { class: 'pol-nt' }, r.nt) : null),
-                        polInstCell(c, r, g),
+                        polInstCell(c, r, g, tvW ? polTvSum({ key: key, c: c, r: r }).n : 0),   // 12-11.9: TV 추가한 줄은 설치비도 바로
                         h('td', { class: 'p-price' + (tvW ? ' tvm' : ''), 'data-l': '월요금(미결합)' }, won((preO ? r.p - preO.dc : r.p) + tvM.w), preO ? h('small', { class: 'p-pre' }, '선납권 -' + won(preO.dc) + ' (원래 ' + won(r.p) + ')') : null, tvW ? h('small', { class: 'p-tvm' }, '📺 TV 추가 ' + polTvMonTxt(tvM) + (tvM.w ? ' (원래 ' + won(preO ? r.p - preO.dc : r.p) + ')' : '')) : null),
                         r.dc != null ? h('td', { class: 'p-comb' + (tvW ? ' tvm' : ''), 'data-l': '결합요금', title: r.ad ? '표 요금 ' + won(r.p) + ' + 인터넷·TV 결합할인 해제 ' + won(r.ad) + ' = ' + won(r.p + r.ad) + ' → 휴대폰 결합할인 -' + won(r.dc) : '' }, won(polComb(r) + tvM.w), h('small', {}, (r.ad ? '+' + r.ad.toLocaleString('ko-KR') + ' ' : '') + '-' + r.dc.toLocaleString('ko-KR') + (tvM.w ? ' · TV +' + tvM.w.toLocaleString('ko-KR') : ''))) : h('td', { class: 'p-comb', 'data-l': '결합요금' }, h('span', { class: 'p-none' }, '-')),
                         polGuideCell(c, r, g, key, gmax),
@@ -12801,10 +12801,10 @@
             if (f.none) return f.none;
             return (f.wdLabel || '평일') + ' ' + polWon(f.wd) + (f.we != null ? ' / ' + f.weLabel + ' ' + polWon(f.we) : '') + (f.note ? ' (' + f.note + ')' : '');
         }
-        function polInstCell(c, r, g) {   // 단가표 '설치비' 칸
-            var f = polInstallInfo(c, r, g);
+        function polInstCell(c, r, g, nAdd) {   // 단가표 '설치비' 칸 (nAdd: 이 줄에 TV 추가한 대수 · 12-11.9)
+            var f = polInstallInfo(c, r, g, nAdd);
             if (f.none) return h('td', { class: 'p-inst', 'data-l': '설치비' }, h('span', { class: 'p-none' }, f.none));
-            return h('td', { class: 'p-inst', 'data-l': '설치비', title: f.note || '' },
+            return h('td', { class: 'p-inst' + (nAdd ? ' tvm' : ''), 'data-l': '설치비', title: f.note || '' },
                 h('span', { class: 'pi-wd' }, h('i', {}, f.wdLabel || '평일'), polWon(f.wd)),
                 f.we != null ? h('span', { class: 'pi-we', title: f.weLabel + ' 설치' }, h('i', {}, f.wdLabel ? f.weLabel : f.weLabel === '주말·공휴일' ? '주말·공휴일' : '주말·야간'), polWon(f.we)) : null,
                 f.note ? h('small', {}, f.note) : null);
@@ -13153,6 +13153,13 @@
             var U = idrUI(), lines = U.memo.value.replace(/\r/g, '').split('\n'), vals = polIntake(p.c, p.r, p.g), miss = false, PRE = polPreOf(p);
             if (PRE) vals.forEach(function (kv) { if (kv[0] === '월요금') kv[1] = won(p.r.p - PRE.dc) + ' (선납권 ' + won(PRE.a) + ' 적용 · 원래 ' + won(p.r.p) + ')'; });   // 11-25.10
             (function () { var S = polTvSum(p), M = S.n ? polTvMon(p) : null; if (!M) return; vals.forEach(function (kv) { if (kv[0] === '월요금') kv[1] = String(kv[1]) + ' + TV 추가 ' + S.n + '대' + (M.w ? ' 월 ' + won(M.w) + ' → 합계 월 ' + won((PRE ? p.r.p - PRE.dc : p.r.p) + M.w) + (p.r.dc != null && !PRE ? ' (결합 시 ' + won(polComb(p.r) + M.w) + ')' : '') : '') + (M.unk ? ' (' + M.unk + '대 월요금 확인 필요)' : ''); }); })();   // 12-03.3
+            (function () {   // 12-11.9: TV 추가 → 'TV상품+셋탑1' 에 추가 TV · 설치비도 대수만큼 (가입 확인서 추가TV·설치비로 이어짐)
+                var S = polTvSum(p); if (!S.n) return;
+                vals.forEach(function (kv) {
+                    if (kv[0] === 'TV상품+셋탑1' && kv[1] !== 'X') kv[1] = String(kv[1]).replace(/\s*\(셋탑\s*\d+대\)\s*$/, '') + ' + TV 추가 ' + S.txt + ' (셋탑 ' + (1 + S.n) + '대)';
+                    if (kv[0] === '설치비') kv[1] = polInstall(p.c, p.r, p.g, S.n);
+                });
+            })();
             vals.forEach(function (kv) {
                 var esc = kv[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp('^(\\s*' + esc + '\\s*:).*$'), hit = false;
                 lines = lines.map(function (l) { if (!hit && re.test(l)) { hit = true; return l.replace(re, '$1') + ' ' + kv[1]; } return l; });
@@ -15098,6 +15105,17 @@
             commit();
         }
         var idrOpen = Object.create(null), idrDraft = Object.create(null);   // 펼친 접수 메모 / 고치는 중인 글
+        function intakeTv(t) {   // 12-11.9: 접수 메모 'TV상품+셋탑1' → { main: 기본 TV, n: 추가 TV 대수, kind: 한 종류면 그 이름 }
+            t = String(t || '').trim(); var out = { main: t, n: 0, kind: '' };
+            if (!t || /^(x|없음|-)$/i.test(t)) return out;
+            var s = t.replace(/\s*\(셋탑\s*\d+대\)\s*/g, ' ').replace(/\s+/g, ' ').trim(), i = s.search(/\s\+\s*(TV\s*추가|추가\s*TV|[^+]*\d\s*대)/);
+            if (i < 0) { out.main = s; return out; }
+            out.main = s.slice(0, i).trim();
+            var rest = s.slice(i).replace(/^\s*\+\s*/, '').replace(/^(TV\s*추가|추가\s*TV)\s*/, ''), kinds = [];
+            rest.split(/\s*[·+,]\s*/).forEach(function (x) { var m = /^(.*?)\s*(\d)\s*대$/.exec(x.trim()); if (!m) return; out.n += +m[2]; if (m[1] && kinds.indexOf(m[1]) < 0) kinds.push(m[1].replace(/\s*이상$/, '')); });
+            if (kinds.length === 1 && !/TV\s*추가/.test(kinds[0])) out.kind = kinds[0];
+            return out;
+        }
         function intakeWired(text) {   // 접수 메모 → 유선 가입 확인서 칸 값 (주민번호는 앞 6자리 생년월일만 · 메모 원문은 그대로)
             var v = function (k) { var t = intakeVal(text, k); return /^(X|x|원|없음|-)$/.test(t) ? '' : t; };
             var dg = function (t) { return String(t || '').replace(/[^\d]/g, ''); };
@@ -15117,8 +15135,10 @@
             S('carrier', /헬로/.test(cn) ? 'LG헬로비전' : /스카이/.test(cn) ? '스카이라이프' : /U\+|LG|유플/.test(cn) ? (soho ? 'U+소호' : 'U+') : /SK/.test(cn) ? (soho ? 'SK소호' : /SKB|브로드/.test(cn) ? 'SKB' : /SKT/.test(cn) ? 'SKT' : 'SK') : /KT/.test(cn) ? 'KT' : car);
             var net = v('인터넷상품'), wifi = v('WIFI 유,무');
             S('netPlan', net + (net && /유|O|있/i.test(wifi) && !/와이파이|WIFI/i.test(net) ? ' 와이파이' : ''));
-            S('tvPlan', v('TV상품+셋탑1').replace(/\s*\(셋탑\s*\d+대\)\s*$/, ''));
-            var ph = v('전화상품'); if (ph) { o.chk.push('addY'); S('addPlan', ph); } else o.chk.push('addN');
+            var tvL = intakeTv(v('TV상품+셋탑1'));   // 12-11.9: 'ALL + TV 추가 이코노미 1대 (셋탑 2대)' → 기본 TV + 추가 TV
+            S('tvPlan', tvL.main);
+            var ph = v('전화상품'), tvA = tvL.n ? '추가TV ' + (tvL.kind ? tvL.kind + ' ' : '') + tvL.n + '대' : '';
+            if (ph || tvA) { o.chk.push('addY'); S('addPlan', [tvA, ph].filter(Boolean).join(' + ')); } else o.chk.push('addN');
             var fee = v('월요금'), cm = /결합\s*시\s*([\d,]+)/.exec(fee), fm = /([\d,]{4,})/.exec(fee);
             S('billW', mfMoney(cm ? cm[1] : fm ? fm[1] : ''));
             var won = function (t) {   // '10만', '100,000', '10'(만원으로 봄) → 100,000 (원)
