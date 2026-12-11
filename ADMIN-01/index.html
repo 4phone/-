@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5CVQW/udiYNPYfZHZET02WsUz1UO9moUuJ8hFtMrT6c='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kuErqlXNLIVlSN6o+DMeJxLEvRc4hBo+K5UkiZmUl0o='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2563,7 +2563,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-11.9';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-11.10';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -7237,8 +7237,8 @@
             if (co === 'SK') return head + ' SK ' + (tv ? tvLine(56100) : phone ? '인터넷+전화 ' + W(30800) : '인터넷 ' + W(36300)) + sur;
             if (co === 'U+') return head + ' U+ ' + (tv ? tvLine(56100) : '인터넷 ' + W(36300)) + sur;
             if (co === 'KT') return head + ' KT ' + (tv ? tvLine(56200) : '인터넷 ' + W(36000)) + sur;
-            if (co === '스카이라이프') return head + ' 스카이라이프 인터넷 ' + W(36000) + ' (평일 기준 · 주말·공휴일 45,000원)' + (tv ? ' · TV 동시 설치 할인 금액은 상담 시 안내' : '') + (nA ? ' · 추가 TV ' + nA + '대 설치비는 상담 시 안내' : '');
-            if (co === '헬로비전') return head + ' 헬로비전 설치비는 상담 시 안내드립니다.';
+            if (co === '스카이라이프') return head + ' 스카이라이프 인터넷 ' + W(36000) + ' (평일 기준 · 주말·공휴일 45,000원)' + (tv ? ' · TV 동시 설치 할인 금액은 상담 시 안내' : '') + (nA ? ' · 추가 TV ' + nA + '대도 동시 설치 할인 (금액은 상담 시 안내)' : '');
+            if (co === '헬로비전') return head + ' 헬로비전 설치비는 상담 시 안내드립니다.' + (nA ? ' (TV ' + (1 + nA) + '대 설치 · 추가 TV 출동비도 상담 시 안내)' : '');
             return head;
         }
         var MF_REQ_WIRED = [   // 유선 가입 확인서: 다 써야 저장·복사·파일 받기·인쇄가 켜짐 (TV 요금제·기타 정보 2~5줄은 선택)
@@ -12754,7 +12754,10 @@
            U+: 인터넷 또는 U+tv 2대 이상 동시 설치 셋톱 1대당 22,000 (야간·주말·공휴일 27,500 = 25% 할증) — U+ 공지 2024-06-25 적용
            KT: TV 여러 대를 같은 날 설치 시 추가 셋톱 1대당 15,400 (인터넷 같은 날 TV 24,200) — KT 지니TV 공통 안내 '출동비'
            SK: SKT 공식 온라인샵 B tv 출동비(설치비 포함) '셋톱박스 1대당 요금 · 인터넷과 동시 설치 시 22,000원' (IPTV만 단독 34,100) — 12-11.8 확인
-           스카이라이프·헬로비전: 공식 금액 없음 → 상담 확인 */
+           스카이라이프: 공식 FAQ — 인터넷 신규 36,000(주말·공휴일 45,000) · TV와 동시 설치·2대 이상은 추가 회선 설치비 할인(금액 미공개) → 상담 확인
+           헬로비전: 공식 TV 요금 안내 — 방송·인터넷 신규 가입 시 설치기사 출동비 별도 청구, 상담 시 안내 (금액 미공개) → 상담 확인 (12-11.10 다시 확인)
+           KT 확인(KT 공식 온라인샵): 인터넷 36,000(주말·야간 45,000 · TV 동시 4,000 할인) · TV 셋톱당 34,100 / 인터넷 같은 날 24,200(주말·야간 30,250) / 다회선 15,400(주말·야간 19,250)
+           SK 확인(T world 상품원장): 인터넷 36,300 · 인터넷+TV 56,100(인터넷 34,100+TV 22,000) · 인터넷+전화 30,800 · 할증 25% */
         var TV_ADD_INST = { sk: 22000, lgu: 22000, kt: 15400 };
         function instAddKey(idOrCo) { var s = String(idOrCo || ''); return /^(skt|skb|pop|skbsoho)$/.test(s) || s === 'SK' ? 'sk' : /^(lgu|lgsoho)$/.test(s) || s === 'U+' ? 'lgu' : s === 'kt' || s === 'KT' ? 'kt' : ''; }
         function polWon(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
@@ -12785,12 +12788,12 @@
             if (id === 'kt') return tv ? out(56200, '인터넷+TV 동시 할인 적용') : out(36000, '');
             if (id === 'sky') {
                 if (!/\d+\s*[MG]/i.test(r.n)) return { none: 'TV 설치비 상담 확인 (1588-9944)' };
-                return { wd: 36000, we: 45000, weLabel: '주말·공휴일', note: (tv ? 'TV 동시 설치 할인 — TV 금액은 상담 확인 (1588-9944)' : '') + (nAdd ? ' · 추가 TV ' + nAdd + '대 설치비는 상담 확인' : '') };
+                return { wd: 36000, we: 45000, weLabel: '주말·공휴일', note: (tv ? 'TV 동시 설치 할인 — TV 금액은 상담 확인 (1588-9944)' : '') + (nAdd ? ' · 추가 TV ' + nAdd + '대도 동시 설치 할인 — 금액은 상담 확인 (스카이라이프 공식 금액 없음)' : '') };
             }
             if (id === 'hello') {   // 12/1 개통건부터 인상 — 그 전에는 지금 금액 + 12/1 금액을 같이 보여 줌
                 var nw = ymd(new Date()) >= HELLO_INST.from, hu = '후번들(기존 헬로 TV 고객이 인터넷 추가) ' + polWon(HELLO_INST.hu[nw ? 1 : 0]) + (nw ? '' : ' → 12/1 개통부터 ' + polWon(HELLO_INST.hu[1]));
                 if (!tv) return { none: '인터넷 단독 설치비 상담 확인 (1855-1082) · ' + hu };
-                var hx = nAdd ? ' · 추가 TV ' + nAdd + '대 설치비는 상담 확인' : '';
+                var hx = nAdd ? ' · 추가 TV ' + nAdd + '대 출동비는 상담 확인 (헬로비전 공식 금액 없음 · 1855-1082)' : '';
                 return nw ? { wd: HELLO_INST.tv[1], we: null, wdLabel: '12/1 개통부터', weLabel: '', note: '인터넷+TV 번들 · 주말 할증은 상담 확인' + hx }
                     : { wd: HELLO_INST.tv[0], we: HELLO_INST.tv[1], wdLabel: '11/30 개통까지', weLabel: '12/1 개통부터', note: '인터넷+TV 번들 · 12/1 개통건부터 인상 · 주말 할증은 상담 확인' + hx };
             }
