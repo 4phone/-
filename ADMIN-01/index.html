@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J7Mv8CV6ansd1pVCexp67b+qGe2y7NJp4byXc+PWwBU='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J12gog6mXNncHvFxPCY4Yu+Rvfyx9erqZUJtel+ncfE='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -1436,6 +1436,7 @@
         .ci-kv code { overflow-wrap: anywhere; font-size: 12px; background: #F1F2E8; padding: 4px 6px; border-radius: 6px; }
         .ci-r { display: grid; grid-template-columns: 120px minmax(0, 1.2fr) 130px minmax(0, 1fr) auto; gap: 8px; font-size: 13px; align-items: center; padding: 4px 0; }
         .ci-rcv-top { margin: 8px 0; padding: 10px 14px; }
+        .ci-today { max-height: 330px; overflow-y: auto; }
         .ci-rcv-h { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
         .ci-rcv-h .link-btn { margin-left: auto; }
         .ci-ph select { width: auto; min-width: 200px; max-width: 280px; }
@@ -2557,7 +2558,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-10.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-11.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -11130,8 +11131,10 @@
                     h('small', {}, '※ 키는 이 휴대폰 전용이에요. 다른 사람에게 보내지 마세요. 잃어버리면 [키 다시 만들기]를 누르면 돼요.'),
                     h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { ib.ciKey = null; render(); } }, '다 넣었어요 (닫기)')) : null);
         }
-        function ibRcvRecent(SEQ) {   // 콜 인입 위쪽: 최근 착신 (실제로 휴대폰에 온 전화)
-            if (!ibCiSince()) return null;
+        function ibRcvRecent(SEQ) {   // 콜 인입 위쪽: 착신 휴대폰 신호 + 12-11.1 금일 실상담 인입콜 (예전: 최근 착신 5건)
+            var t00 = new Date(); t00 = new Date(t00.getFullYear(), t00.getMonth(), t00.getDate()).getTime();
+            var today = ib.items.filter(function (x) { return x && x.t >= t00 && x.t < t00 + 86400000 && !ibEff(x, SEQ.auto); }).sort(function (a, b) { return b.t - a.t; });   // 오늘 실 인입 (미인입·비상담·테스트·중복·PC 클릭·합쳐진 착신 뺌) · 최근 것이 위
+            if (!ibCiSince() && !today.length) return null;
             ib.rcv = ibRcvAll(ib.items, ib.rcvOld || []);
             var byId = Object.create(null); ib.items.forEach(function (x) { byId[x.id] = x; });
             var matched = {}; Object.keys(SEQ.mt).forEach(function (pid) { matched[SEQ.mt[pid].id] = pid; });
@@ -11146,15 +11149,18 @@
             });
             return h('div', { class: 'panel ci-rcv-top', 'data-fk': 'ci-recent' },
                 health.length ? h('div', { class: 'ci-health' }, h('small', {}, '착신 휴대폰 마지막 신호: '), health) : null,
-                h('div', { class: 'ci-rcv-h' }, h('b', {}, '📱 최근 착신 ' + recent.length + '건'), h('small', {}, ' 휴대폰에 실제로 온 전화 (최근 5건)'),
+                h('div', { class: 'ci-rcv-h' }, h('b', {}, '📞 금일 실상담 인입콜 ' + today.length + '건'), h('small', {}, ' 오늘 실 인입 (미인입·비상담·테스트·중복·PC 클릭 뺌) · 최근 것이 위'),
                     isAdminUser() ? h('button', { type: 'button', class: 'link-btn', 'data-fk': 'ci-go-set', onclick: function () { state.view = 'settings'; render(); setTimeout(function () { var el = document.querySelector('[data-fk=ci-set]'); if (el) el.scrollIntoView({ block: 'start' }); }, 50); } }, '⚙ 휴대폰 연결 설정') : null),
-                recent.length ? recent.map(function (r) {
-                    var it = byId[r.id], ph = it && it.phone ? it.phone : '';
-                    return h('div', { class: 'ci-r' }, h('span', {}, ibHms(r.t)), h('span', {}, r.ph + (stOf[r.ph] ? ' · ' + stOf[r.ph] : '')),
-                        ph ? h('a', { href: 'tel:' + ph, class: 'ib-phone' }, mfPhone(ph)) : h('span', {}, r.n4 ? '끝 ' + r.n4 : ''),
-                        (function () { var mp = matched[r.id], mx = mp && byId[mp]; return mx ? h('span', { class: 'ok' }, '경로: ' + ibSrc(mx) + ' (' + mx.label + ')') : it ? ibSrcSel(it, null) : h('span', { class: 'out' }, '홈페이지 밖 전화'); })(),
-                        ph && it ? h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { ibRcvMemo(it); } }, '📝 상담 메모') : h('span', {}));
-                }) : h('div', { class: 'empty' }, '아직 휴대폰에 온 전화가 없어요.'));
+                today.length ? h('div', { class: 'ci-today', 'data-fk': 'ci-today' }, today.map(function (x) {
+                    var k = IB_KIND[x.kind] || ['', x.kind], rcM = ibMtRcv(SEQ, x), w = rcM ? ibWho(rcM) : x.kind === 'rcv' ? ibWho(x) : { nm: '', ph: '' }, ph = x.phone || w.ph || '', no = SEQ.no[x.id];
+                    var who = x.asg && x.asg.to ? x.asg.to : x.kind === 'rcv' ? stOf[x.ph] || '' : rcM ? stOf[rcM.ph] || '' : '';
+                    var memoX = x.kind === 'rcv' && x.phone ? x : rcM && (rcM.phone || w.ph) ? (rcM.phone ? rcM : Object.assign({}, rcM, { phone: w.ph })) : null;
+                    return h('div', { class: 'ci-r' }, h('span', {}, (no ? no + '번 · ' : '') + ibHms(x.t)),
+                        h('span', {}, k[0] + ' ' + (x.kind === 'rcv' ? '착신 ' + (x.ph || '') : x.label || k[1]) + (x.name || w.nm ? ' · ' + (x.name || w.nm) : '') + (who ? ' · ' + who : '')),
+                        ph ? h('a', { href: 'tel:' + ph, class: 'ib-phone' }, mfPhone(ph)) : h('span', {}, x.n4 ? '끝 ' + x.n4 : rcM && rcM.n4 ? '끝 ' + rcM.n4 : ''),
+                        x.kind === 'rcv' || x.kind === 'call' ? ibSrcSel(x, null) : h('span', { class: 'ok' }, '경로: ' + ibSrc(x)),
+                        memoX ? h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { ibRcvMemo(memoX); } }, '📝 상담 메모') : h('span', {}));
+                })) : h('div', { class: 'empty' }, '오늘 실상담 인입콜이 아직 없어요.'));
         }
         /* ---------- 콜 인입 기간 보기: 일별 · 주별 · 월별 · 연도별 ---------- */
         var IB_PU = [['day', '일별'], ['week', '주별'], ['month', '월별'], ['year', '연도별']], IB_WD = ['일', '월', '화', '수', '목', '금', '토'];
