@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AxDHENBUmB3pZ0p0ITnSMDfXOrp99e25W/KUWX763/E='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wW1K8vOEkdP40HdqW9QdBw22pPdALsvo8SMZP3WadXk='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2563,7 +2563,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-11.6';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-11.8';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -7230,10 +7230,14 @@
             var co = ctCarrier(raw, 'wired').tag, tvRaw = v('tvPlan'), tv = !!tvRaw && !/^(x|없음|-|미신청)$/i.test(tvRaw);
             var phone = c('addY') && /전화|070/.test(v('addPlan'));
             var W = function (n) { return n.toLocaleString('ko-KR') + '원'; }, sur = ' (평일 기준 · 주말·공휴일·야간 25% 할증)';
-            if (co === 'SK') return head + ' SK ' + (tv ? '인터넷+TV ' + W(56100) : phone ? '인터넷+전화 ' + W(30800) : '인터넷 ' + W(36300)) + sur;
-            if (co === 'U+') return head + ' U+ ' + (tv ? '인터넷+TV ' + W(56100) : '인터넷 ' + W(36300)) + sur;
-            if (co === 'KT') return head + ' KT ' + (tv ? '인터넷+TV ' + W(56200) : '인터넷 ' + W(36000)) + sur;
-            if (co === '스카이라이프') return head + ' 스카이라이프 인터넷 ' + W(36000) + ' (평일 기준 · 주말·공휴일 45,000원)' + (tv ? ' · TV 동시 설치 할인 금액은 상담 시 안내' : '');
+            var am = c('addY') ? /(\d)\s*대/.exec(v('addPlan')) : null, nA = am && /TV|티비|셋탑|셋톱/i.test(v('addPlan')) ? +am[1] : 0;   // 12-11.7: 추가 TV 대수
+            if (nA && !tv) { tv = true; nA--; }
+            var per = TV_ADD_INST[instAddKey(co)] || 0;
+            var tvLine = function (base) { return '인터넷+TV ' + W(base) + (nA ? ' + 추가 TV ' + nA + '대 ' + W(per * nA) + ' = ' + W(base + per * nA) : ''); };
+            if (co === 'SK') return head + ' SK ' + (tv ? tvLine(56100) : phone ? '인터넷+전화 ' + W(30800) : '인터넷 ' + W(36300)) + sur;
+            if (co === 'U+') return head + ' U+ ' + (tv ? tvLine(56100) : '인터넷 ' + W(36300)) + sur;
+            if (co === 'KT') return head + ' KT ' + (tv ? tvLine(56200) : '인터넷 ' + W(36000)) + sur;
+            if (co === '스카이라이프') return head + ' 스카이라이프 인터넷 ' + W(36000) + ' (평일 기준 · 주말·공휴일 45,000원)' + (tv ? ' · TV 동시 설치 할인 금액은 상담 시 안내' : '') + (nA ? ' · 추가 TV ' + nA + '대 설치비는 상담 시 안내' : '');
             if (co === '헬로비전') return head + ' 헬로비전 설치비는 상담 시 안내드립니다.';
             return head;
         }
@@ -12746,14 +12750,28 @@
            스카이라이프: 인터넷 36,000 · 주말·공휴일 45,000 (TV 동시 설치는 할인 — 금액 공식 미공개)
            헬로비전 (11/17 공지): 인터넷+TV 번들 56,100 → 12/1 개통건부터 58,300 · 후번들(기존 헬로 TV 고객이 인터넷 추가) 34,100 → 36,300 · 주말 할증·인터넷 단독은 공지 없음 → 상담 확인 */
         var HELLO_INST = { from: '2026-12-01', tv: [56100, 58300], hu: [34100, 36300] };
+        /* 12-11.7: TV 2대 이상 — 같은 날 같은 곳에 추가로 설치하는 셋톱 1대당 (VAT 포함 · 평일 주간)
+           U+: 인터넷 또는 U+tv 2대 이상 동시 설치 셋톱 1대당 22,000 (야간·주말·공휴일 27,500 = 25% 할증) — U+ 공지 2024-06-25 적용
+           KT: TV 여러 대를 같은 날 설치 시 추가 셋톱 1대당 15,400 (인터넷 같은 날 TV 24,200) — KT 지니TV 공통 안내 '출동비'
+           SK: SKT 공식 온라인샵 B tv 출동비(설치비 포함) '셋톱박스 1대당 요금 · 인터넷과 동시 설치 시 22,000원' (IPTV만 단독 34,100) — 12-11.8 확인
+           스카이라이프·헬로비전: 공식 금액 없음 → 상담 확인 */
+        var TV_ADD_INST = { sk: 22000, lgu: 22000, kt: 15400 };
+        function instAddKey(idOrCo) { var s = String(idOrCo || ''); return /^(skt|skb|pop|skbsoho)$/.test(s) || s === 'SK' ? 'sk' : /^(lgu|lgsoho)$/.test(s) || s === 'U+' ? 'lgu' : s === 'kt' || s === 'KT' ? 'kt' : ''; }
         function polWon(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
-        function polInstallInfo(c, r, g) {   // { wd: 평일, we: 주말·야간(할증 계산한 금액), weLabel, note } 또는 { none: 안내 }
+        function polInstallInfo(c, r, g, nAdd) {   // { wd: 평일, we: 주말·야간(할증 계산한 금액), weLabel, note } 또는 { none: 안내 } · nAdd: 추가 TV 대수 (12-11.7)
             var parts = polParts(r.n), tv = !!r.tv || parts.slice(1).some(function (p) { return !polNotTv(p); });
+            nAdd = Math.max(0, Math.min(9, +nAdd || 0));
+            if (nAdd && !tv) { tv = true; nAdd--; }   // 인터넷 단독에 TV를 더하면 첫 대는 '인터넷+TV'
             var phone = parts.some(function (p) { return /전화/.test(p); }), cctv = /CCTV/i.test(r.n);
             var id = polBase(c.id), gn = g && g.name ? g.name : '';
             if (id === 'retail') id = /LG/.test(gn) ? 'lgu' : /SK/.test(gn) ? 'skb' : '';   // 소매 정책: 묶음 이름으로 통신사 구분
             var X = 1.25, extra = [];
-            function out(wd, note) { return { wd: wd, we: Math.round(wd * X), weLabel: '주말·공휴일·야간', note: [note].concat(extra).filter(Boolean).join(' · ') }; }
+            var ak = instAddKey(id), per = ak ? TV_ADD_INST[ak] : 0;
+            function out(wd, note) {
+                if (nAdd && per) { note = (note ? note + ' + ' : '') + '추가 TV ' + nAdd + '대 ' + polWon(per * nAdd) + (nAdd > 1 ? ' (1대 ' + polWon(per) + ')' : ''); wd += per * nAdd; }
+                return { wd: wd, we: Math.round(wd * X), weLabel: '주말·공휴일·야간', note: [note].concat(extra).filter(Boolean).join(' · '), nAdd: nAdd };
+            }
+            if (nAdd && !per) extra.push('추가 TV ' + nAdd + '대 설치비는 상담 확인');
             if (['skt', 'skb', 'pop', 'skbsoho'].indexOf(id) >= 0) {
                 if (tv && phone) extra.push('전화 설치비는 상담 확인');
                 if (cctv) extra.push('CCTV 설치비는 상담 확인');
@@ -12767,18 +12785,19 @@
             if (id === 'kt') return tv ? out(56200, '인터넷+TV 동시 할인 적용') : out(36000, '');
             if (id === 'sky') {
                 if (!/\d+\s*[MG]/i.test(r.n)) return { none: 'TV 설치비 상담 확인 (1588-9944)' };
-                return { wd: 36000, we: 45000, weLabel: '주말·공휴일', note: tv ? 'TV 동시 설치 할인 — TV 금액은 상담 확인 (1588-9944)' : '' };
+                return { wd: 36000, we: 45000, weLabel: '주말·공휴일', note: (tv ? 'TV 동시 설치 할인 — TV 금액은 상담 확인 (1588-9944)' : '') + (nAdd ? ' · 추가 TV ' + nAdd + '대 설치비는 상담 확인' : '') };
             }
             if (id === 'hello') {   // 12/1 개통건부터 인상 — 그 전에는 지금 금액 + 12/1 금액을 같이 보여 줌
                 var nw = ymd(new Date()) >= HELLO_INST.from, hu = '후번들(기존 헬로 TV 고객이 인터넷 추가) ' + polWon(HELLO_INST.hu[nw ? 1 : 0]) + (nw ? '' : ' → 12/1 개통부터 ' + polWon(HELLO_INST.hu[1]));
                 if (!tv) return { none: '인터넷 단독 설치비 상담 확인 (1855-1082) · ' + hu };
-                return nw ? { wd: HELLO_INST.tv[1], we: null, wdLabel: '12/1 개통부터', weLabel: '', note: '인터넷+TV 번들 · 주말 할증은 상담 확인' }
-                    : { wd: HELLO_INST.tv[0], we: HELLO_INST.tv[1], wdLabel: '11/30 개통까지', weLabel: '12/1 개통부터', note: '인터넷+TV 번들 · 12/1 개통건부터 인상 · 주말 할증은 상담 확인' };
+                var hx = nAdd ? ' · 추가 TV ' + nAdd + '대 설치비는 상담 확인' : '';
+                return nw ? { wd: HELLO_INST.tv[1], we: null, wdLabel: '12/1 개통부터', weLabel: '', note: '인터넷+TV 번들 · 주말 할증은 상담 확인' + hx }
+                    : { wd: HELLO_INST.tv[0], we: HELLO_INST.tv[1], wdLabel: '11/30 개통까지', weLabel: '12/1 개통부터', note: '인터넷+TV 번들 · 12/1 개통건부터 인상 · 주말 할증은 상담 확인' + hx };
             }
             return { none: '상담 시 확인' };
         }
-        function polInstall(c, r, g) {   // 신분증 요청 접수 메모의 '설치비' 한 줄
-            var f = polInstallInfo(c, r, g);
+        function polInstall(c, r, g, nAdd) {   // 신분증 요청 접수 메모의 '설치비' 한 줄 (nAdd: 추가 TV 대수)
+            var f = polInstallInfo(c, r, g, nAdd);
             if (f.none) return f.none;
             return (f.wdLabel || '평일') + ' ' + polWon(f.wd) + (f.we != null ? ' / ' + f.weLabel + ' ' + polWon(f.we) : '') + (f.note ? ' (' + f.note + ')' : '');
         }
@@ -12952,7 +12971,8 @@
                 var pick = function (L) { var out = []; L.forEach(function (l) { pkgSplit(String(l).replace(/\s+·\s+/g, ' / ')).forEach(function (x) { if (/설치비|공사비/.test(x) && out.indexOf(x) < 0) out.push(x); }); }); return out; };
                 var a = pick(c.extra || []); return a.length ? a : pick(c.ainfo ? [c.ainfo] : []);
             };
-            if (T.N) { var f = polInstallInfo(T.N.x.c, T.N.x.r, T.N.x.g), sx = f.none ? segs(T.N.x.c) : []; a.push(f.none && sx.length ? sx.join(' · ') : polInstall(T.N.x.c, T.N.x.r, T.N.x.g)); }
+            var nTvA = 0; T.items.forEach(function (it) { if (it.k === 'ex' && it.o && it.o.cnt && /셋탑|셋톱|TV|IPTV/i.test(it.o.l)) nTvA += +it.n || 0; });   // 12-11.7: 추가 TV 대수
+            if (T.N) { var f = polInstallInfo(T.N.x.c, T.N.x.r, T.N.x.g, nTvA), sx = f.none ? segs(T.N.x.c) : []; a.push(f.none && sx.length ? sx.join(' · ') : polInstall(T.N.x.c, T.N.x.r, T.N.x.g, nTvA)); }
             if (T.C) { var t = segs(T.C.x.c); a.push('CCTV(' + T.C.x.c.name.replace(/\s*CCTV\s*$/i, '') + ') ' + (t.length ? t.join(' · ') : '설치비 상담 확인')); }
             return a.join(' / ');
         }
@@ -17520,7 +17540,7 @@
             var PR = polPreOf(pk), TM = TV.n ? polTvMon(pk) : { w: 0, unk: 0 }, tvTx = TV.n ? ' · TV 추가 ' + TV.n + '대 ' + (TM.w ? '월 +' + won(TM.w) + ' 포함' : '') + (TM.unk ? (TM.w ? ' · ' : '') + TM.unk + '대 월요금 확인 필요' : '') : '';   // 12-03.3
             t = clTplPut(t, '안내 요금', PR ? '월 ' + won(r.p - PR.dc + TM.w) + ' (선납권 ' + won(PR.a) + ' 적용 · 원래 ' + won(r.p) + tvTx + ')' : '월 ' + won(r.p + TM.w) + ' (미결합' + tvTx + ')' + (r.dc != null ? ' · 휴대폰 결합 시 월 ' + won(polComb(r) + TM.w) : ''));
             t = clTplPut(t, '오퍼', on ? polStageText(polPick) : '');
-            t = clTplPut(t, '설치비', polInstall(c, r, g));
+            t = clTplPut(t, '설치비', polInstall(c, r, g, TV.n));   // 12-11.7: TV 추가 대수만큼 설치비도
             return clDcmPut(t, dcmOfPick(c, g), c.id === 'pop', polPre.key === pk.key ? polPre.a : null);
         }
         function clDcmPut(t, m, pop, preA) {   // 11-25.6: '■ 요금할인 방식 : 홈결합' (선납권은 적어 둔 금액 그대로)
