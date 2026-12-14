@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DozOkDlL4cf3NVuUXCjmBF3+X5Y9eAP/fxg7gBte+0Y='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6mP68Zn5/8eQThVV0d4goAUykZa6FPDuEiiF2EHlfic='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -534,6 +534,13 @@
         .t-row { border-bottom: 1px solid var(--line); }
         .t-row:last-child { border-bottom: none; }
         .t-row.hi { border-left-color: var(--orange); }
+        .t-row.visit { background: #F4EEFF; border-left: 6px solid #7B4BD6; }   /* 12-14.5: 내방 업무 */
+        .t-row.visit .t-title { color: #3D1F7A; font-weight: 800; }
+        .t-row.visit.done { background: #F7F4FB; } .t-row.visit.done .t-title { color: var(--hint); font-weight: 600; }
+        .vis-b { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 0 3px; padding: 2px 9px; border-radius: 999px; background: #7B4BD6; color: #fff; font-size: 12.5px; font-weight: 800; line-height: 1.5; }
+        .vis-b b { font-size: 13.5px; } .vis-b small { font-weight: 600; opacity: .9; }
+        .vis-b.soon { background: #D9480F; } .vis-b.late { background: #C92A2A; animation: visBlink 1.2s ease-in-out infinite; }
+        @keyframes visBlink { 50% { opacity: .55; } }
         .t-row.done .t-title { color: var(--hint); text-decoration: line-through; }
         .panel > .t-row.done { content-visibility: auto; contain-intrinsic-size: auto 64px; }   /* 빠르게: 완료 업무는 화면에 보일 때만 배치 계산 */
         .t-old { padding: 12px 16px; font-size: 13px; color: var(--muted); border-top: 1px dashed var(--line); } .t-old span { margin-left: 6px; }
@@ -2569,7 +2576,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-14.4';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-14.5';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -2720,6 +2727,7 @@
                 if (num(t.st) > 0) nt.st = Math.floor(num(t.st));
                 if (num(t.fin) > 0) nt.fin = Math.floor(num(t.fin));
                 if (str(t.est, 30).trim()) nt.est = str(t.est, 30).trim();
+                if (/^([01]\d|2[0-3]):[0-5]\d$/.test(str(t.vt, 5))) nt.vt = str(t.vt, 5);   // 12-14.5: 내방 약속 시간
                 if (num(t.pa) > 0) nt.pa = Math.floor(num(t.pa));   // 중지했던 시간 합계
                 if (num(t.ps) > 0) nt.ps = Math.floor(num(t.ps));   // 지금 중지 중이면 중지한 시각
                 if (nt.ps && str(t.pr, 20).trim()) nt.pr = str(t.pr, 20).trim();   // 중지한 까닭 (실시간업무 이름)
@@ -3390,6 +3398,7 @@
                     { key: 'priority', label: '우선순위', type: 'seg', options: PRIORITY.map(function (p) { return { v: p.v, t: p.t }; }), value: t ? t.priority : 'normal', half: true },
                     { key: 'status', label: '진행 상태', type: 'select', options: STATUS.map(function (s) { return { v: s.v, t: s.t }; }), value: t ? t.status : 'todo', half: true, disabled: !!(t && !canChangeStatus(t)),
                       hint: t && !canChangeStatus(t) ? '완료한 업무는 대표만 되돌릴 수 있어요.' + (taskTimeText(t) ? ' (' + taskTimeText(t) + ')' : '') : t && taskTimeText(t) ? taskTimeText(t) : '진행 중·완료로 바꾸면 시간이 자동 기록돼요.' },
+                    { key: 'vt', label: '🏠 내방 약속 시간', type: 'time', max: 5, value: t ? (t.vt || '') : '', half: true, quick: ['11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'].map(function (x) { return { label: x, value: x }; }), hint: '손님이 오시기로 한 시간 · 적으면 스업에 보라색 내방으로 크게 보여요 (업무 내용에 "내방"이 있어도 보라색)' },
                     { key: 'memo', label: '메모', type: 'textarea', max: -1, rows: 3, value: t ? t.memo : '' },
                     { key: 'est', label: '예상 소요시간', max: 30, value: t ? (t.est || '') : '', quick: [{ label: '5분', value: '5분' }, { label: '10분', value: '10분' }, { label: '15분', value: '15분' }, { label: '20분', value: '20분' }, { label: '25분', value: '25분' }, { label: '30분', value: '30분' }, { label: '1시간', value: '1시간' }, { label: '2시간', value: '2시간' }, { label: '3시간', value: '3시간' }, { label: '반나절', value: '반나절' }, { label: '하루', value: '하루' }] }
                 ],
@@ -3410,8 +3419,8 @@
                 onSave: function (v) {
                     if (!isNew) { t = curOf(db.tasks, t); if (!t) { toast('다른 기기에서 지운 업무예요.'); return; } }
                     var pri = ['high', 'normal', 'low'].indexOf(v.priority) >= 0 ? v.priority : 'normal';
-                    if (isNew) { var nt = { id: uid(), title: v.title, staffId: v.staffId, due: v.due, priority: pri, status: 'todo', memo: v.memo, u: 0 }; setTaskStatus(nt, v.status); setEst(nt, v.est); taskToTop(nt); db.tasks.push(stamp(nt)); }
-                    else { if (t.due && v.due && t.due !== v.due && !closed(t)) tlogAdd('move', t, t.due, v.due); var os0 = t.staffId; t.title = v.title; t.staffId = v.staffId; t.due = v.due; t.priority = pri; setTaskStatus(t, v.status); t.memo = v.memo; setEst(t, v.est); stamp(t); taskSyncEv(t); if (os0 !== v.staffId) taskEvStaff(t, v.staffId); }
+                    if (isNew) { var nt = { id: uid(), title: v.title, staffId: v.staffId, due: v.due, priority: pri, status: 'todo', memo: v.memo, u: 0 }; setTaskStatus(nt, v.status); setEst(nt, v.est); setVt(nt, v.vt); taskToTop(nt); db.tasks.push(stamp(nt)); }
+                    else { if (t.due && v.due && t.due !== v.due && !closed(t)) tlogAdd('move', t, t.due, v.due); var os0 = t.staffId; t.title = v.title; t.staffId = v.staffId; t.due = v.due; t.priority = pri; setTaskStatus(t, v.status); t.memo = v.memo; setEst(t, v.est); setVt(t, v.vt); stamp(t); taskSyncEv(t); if (os0 !== v.staffId) taskEvStaff(t, v.staffId); }
                     commit(isNew ? '업무를 저장했어요.' : '업무를 수정했어요.' + (t && t.evId && taskEv(t) ? ' (캘린더에도 반영)' : ''));
                     if (pre.after) setTimeout(pre.after, 30);
                 },
@@ -3698,6 +3707,25 @@
         function workMs(t, end) { return Math.max(0, end - t.st - (t.pa || 0) - (t.ps ? Math.max(0, end - t.ps) : 0)); }   // 실제로 일한 시간
         function isBoss() { var m = staffById(me); return !!(m && m.adm) && isAdminUser(); }   // 대표(관리자)
         function canChangeStatus(t) { return t.status !== 'done' || isBoss(); }   // 완료한 업무는 대표만 되돌릴 수 있음
+        function setVt(t, v) { v = String(v || '').trim(); if (/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) t.vt = v; else delete t.vt; }   // 12-14.5: 내방 약속 시간
+        function taskVisit(t) { return !!t && (!!t.vt || /내방/.test(String(t.title || ''))); }
+        function taskVt(t) {   // 내방 약속 시간: 적은 시간 → 없으면 업무 내용의 '3시 · 14시 30분 · 3시반'
+            if (t.vt) return t.vt;
+            var m = /(\d{1,2})\s*시\s*(?:(\d{1,2})\s*분|(반))?/.exec(String(t.title || '')); if (!m) return '';
+            var hh = +m[1], mm = m[2] ? +m[2] : m[3] ? 30 : 0; if (hh < 1 || hh > 23 || mm > 59) return '';
+            if (hh >= 1 && hh <= 8) hh += 12;   // '3시' = 오후 3시 (매장 시간)
+            return pad2(hh) + ':' + pad2(mm);
+        }
+        function visitBadge(t) {   // 스업 줄 맨 앞: 🏠 내방 · 🕒 약속 시간 (오늘 · 30분 안 · 지남 표시)
+            if (!taskVisit(t)) return null;
+            var vt = taskVt(t), tag = '', cls = '';
+            if (vt && !closed(t) && t.due === ymd(new Date())) {
+                var p = vt.split(':'), at = new Date(); at.setHours(+p[0], +p[1], 0, 0); var d = Math.round((at.getTime() - Date.now()) / 60000);
+                if (d < 0) { tag = ' · ' + (-d >= 60 ? Math.floor(-d / 60) + '시간 ' : '') + (-d % 60) + '분 지남'; cls = ' late'; }
+                else if (d <= 30) { tag = ' · ' + d + '분 뒤'; cls = ' soon'; }
+            }
+            return h('span', { class: 'vis-b' + cls, title: '내방 업무' + (vt ? ' · 약속 ' + vt : ' · 약속 시간을 [수정]에서 적어 주세요') }, '🏠 내방', vt ? h('b', {}, ' 🕒 ' + vt + (t.vt ? '' : ' (글에서)') + tag) : h('small', {}, ' 약속 시간 미정'));
+        }
         function setEst(t, v) { v = String(v || '').trim().slice(0, 30); if (v) t.est = v; else delete t.est; }
         function clockText(ms) {   // 오늘이면 14:05, 다른 날이면 10/8 14:05
             var d = new Date(ms), now = new Date(), hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -4643,9 +4671,9 @@
                 });
                 var pauseBtn = t.status === 'doing' && !t.ext ? h('button', { type: 'button', class: 'btn btn-sm t-pause' + (t.ps ? ' resume' : ''), 'data-act': t.ps ? 'task-resume' : 'task-pause', 'data-fk': 'pz-' + t.id, title: t.ps ? '다시 시작하기' : '잠시 멈추기 (멈춘 시간은 소요시간에서 빠져요)', onclick: function () { togglePause(t); } }, t.ps ? '재시작' : '중지') : null;
                 var tl = taskTimeLines(t);
-                var row = h('div', { class: 't-row' + (t.priority === 'high' ? ' hi' : '') + (t.status === 'done' ? ' done' : '') + (t.ext ? ' ext' : ''), 'data-id': t.id, 'data-grp': closed(t) ? 'done' : 'open' },
+                var row = h('div', { class: 't-row' + (t.priority === 'high' ? ' hi' : '') + (t.status === 'done' ? ' done' : '') + (t.ext ? ' ext' : '') + (taskVisit(t) ? ' visit' : ''), 'data-id': t.id, 'data-grp': closed(t) ? 'done' : 'open' },   // 12-14.5: 내방 = 보라색
                     h('div', { class: 't-num' }, num),
-                    h('div', { class: 't-main' }, h('div', { class: 't-title', 'data-n': num || null }, t.title),
+                    h('div', { class: 't-main' }, visitBadge(t), h('div', { class: 't-title', 'data-n': num || null }, t.title),
                         t.from ? h('span', { class: 't-from' }, '↪ ' + (t.fromDate ? koDate(t.fromDate) + '에서' : '전날에서') + ' 연장된 업무') : null,
                         memoArea(t)),
                     h('div', { class: 't-cell', 'data-label': '담당' }, isBoss() && !closed(t) && !t.ext ? (function () {   // 대표: 담당자 바로 바꾸기
