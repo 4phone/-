@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xKvo13+ksRuMnuDChYDbcuV3KBBL/H21bhVBOivbEmk='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-62kw0eXL8Bcin4Es3zoeZKv05YiUzXlbO2X9V2UTs/g='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -1716,6 +1716,13 @@
         .mf-xpol.warn { color: #7A5200; background: #FFF6DD; border-top-color: #EBD9A6; }
         .mf-xpol.bad { color: #B3261E; background: #FDECEA; border-top-color: #F1C2BD; }
         .mf-xpol[hidden], .mf-snap .mf-xpol { display: none !important; }
+        .mf-xchips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px 10px; background: #F6F3FF; border-top: 1px dashed #D9CFF5; font-size: 12.5px; }   /* 12-14.8: 정책 부가서비스 고르기 */
+        .mf-xchips > b { color: #4B2A9B; font-weight: 800; margin-right: 2px; } .mf-xchips > i { font-style: normal; color: #6B5F86; font-weight: 700; margin: 0 2px 0 6px; }
+        .mf-xchips button { border: 1px solid #B9A6EE; background: #fff; color: #3D1F7A; border-radius: 999px; padding: 2px 10px; font: inherit; font-weight: 700; cursor: pointer; line-height: 1.6; }
+        .mf-xchips button.on { background: #7B4BD6; border-color: #7B4BD6; color: #fff; } .mf-xchips button:hover { border-color: #7B4BD6; }
+        .mf-xchips small { color: #6B5F86; font-weight: 600; }
+        .mf-xchips[hidden], .mf-snap .mf-xchips { display: none !important; }
+        @media print { .mf-xchips { display: none !important; } }
         .mf-rows > .mf-xpol { border-top: 1px dashed #CFE3D6; }
         .mf-prow > .mf-cell:not(.tight) { flex: 1 1 200px; }
         .mf-prow > .mf-cell:last-child { flex: 0 1 150px; }
@@ -2579,7 +2586,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-14.7';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-14.8';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -6577,6 +6584,7 @@
                     row(cell(inp('extra', '추가 서비스 (부가서비스)', { max: 150 })),
                         tcell(k('유지기간'), inp('xKeep', '부가서비스 유지기간(개월)', { mode: 'numeric', cls: 'short', max: 3 }), k('개월')),
                         tcell(k('해지 가능일'), h('span', { class: 'mf-xend', 'data-xend': '1', 'aria-live': 'polite' }))),
+                    h('div', { class: 'mf-xchips', 'data-xchips': '1', hidden: true }),
                     h('p', { class: 'mf-xpol', 'data-pol': 'x', hidden: true, role: 'status', 'aria-live': 'polite' })),
                 info('[안내] 기타 정보에도 중요한 내용이 첨부되니 놓치지말고 확인해 주세요.', true),
 
@@ -8333,6 +8341,61 @@
             var tail = x.ns ? ' → 적은 ' + nTxt + ' 기준 ' + verb + ' ' + mfXDot(x.typed) : ' → 유지기간(개월)을 적어 주세요';
             return [mfXWhy(x) + tail + cal, /^(car|err|bad|nopc)$/.test(p.st) ? 'bad' : 'warn'];
         }
+        /* 12-14.8: 추가 서비스 — 가입 통신사의 정책서 부가서비스 이름 버튼 (누르면 넣기·빼기) + 핸드폰 보험도 부가서비스에 같이 (해지 연락) */
+        function mfXNames(a) {   // 정책서 부가서비스 이름 → 버튼 이름 (괄호·따옴표 빼고 ' / ' 로 나눔)
+            return String(a || '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/["“”'‘’]/g, '').split(/\s+\/\s+|\s*\/\s*(?=[^\d])/).map(function (s) { return s.replace(/\s+/g, ' ').trim(); }).filter(function (s) { return s.length >= 2; });
+        }
+        function mfXOpts(dealer, carrier) {   // 고른 통신사의 거래처별 정책 부가서비스 [{ dl, names }] (접수처가 그 통신사 거래처면 그 거래처만)
+            var fk = mfCarKey(carrier); if (!fk || !mp.data) return [];
+            var ds = (mp.data.dealers || []).filter(function (d) { return mfCarKey(d.carrier) === fk && (d.addons || []).length; });
+            var own = ds.filter(function (d) { return d.name === dealer; }); if (own.length) ds = own;
+            return ds.map(function (d) { var ns = []; (d.addons || []).forEach(function (a) { mfXNames(a.name).forEach(function (n) { if (ns.indexOf(n) < 0) ns.push(n); }); }); return { dl: d.name, names: ns }; });
+        }
+        function mfXToks(t) { return String(t || '').split(/\s*[,，]\s*/).map(function (s) { return s.trim(); }).filter(Boolean); }
+        function mfXHas(t, n) { var k = mfXNorm(n); return mfXToks(t).some(function (x) { return mfXNorm(x) === k; }); }
+        function mfXToggle(el, n, on) {   // 추가 서비스 칸에 이름 넣기(on) · 빼기 → 바뀌었으면 true
+            var ts = mfXToks(el.value).filter(function (x) { return !MF_XNONE.test(x); }), k = mfXNorm(n), has = ts.some(function (x) { return mfXNorm(x) === k; });
+            if (on === has) return false;
+            ts = on ? ts.concat([n]) : ts.filter(function (x) { return mfXNorm(x) !== k; });
+            var nv = ts.join(', '), mx = +el.getAttribute('maxlength') || 150;
+            if (nv.length > mx) { toast('추가 서비스 칸은 ' + mx + '자까지예요. 이름을 줄여 주세요.'); return false; }
+            el.value = nv; return true;
+        }
+        function mfXChipWire(M) {
+            var sh = M.sheet, box = sh.querySelector('[data-xchips]'), ex = sh.querySelector('[data-mf="extra"]'); if (!box || !ex) return;
+            var g = function (n) { var e = sh.querySelector('[data-mf="' + n + '"]'); return e ? String(e.value || '').trim() : ''; }, gc = function (n) { var e = sh.querySelector('[data-mf="' + n + '"]'); return !!(e && e.checked); };
+            var fire = function () { ex.dispatchEvent(new Event('input', { bubbles: true })); };
+            var last = '';
+            M.xChips = function () {
+                var car = g('carrier'), dl = g('netUse'), key = car + '|' + dl + '|' + (mp.data ? mp.at : 0) + '|' + ex.value;
+                if (key === last) return; last = key;
+                box.textContent = '';
+                if (!mfCarKey(car)) { box.hidden = true; return; }
+                var L = mfXOpts(dl, car); box.hidden = false;
+                box.appendChild(h('b', {}, '📋 정책 부가서비스'));
+                if (!L.length) { box.appendChild(h('small', {}, mp.data ? '이 통신사 정책서에 부가서비스가 없어요' : '모바일 정책서를 불러오는 중이에요')); return; }
+                L.forEach(function (o) {
+                    if (L.length > 1) box.appendChild(h('i', {}, '[' + o.dl + ']'));
+                    o.names.forEach(function (n) {
+                        var on = mfXHas(ex.value, n);
+                        box.appendChild(h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', title: on ? '누르면 추가 서비스에서 빼요' : '누르면 추가 서비스에 넣어요',
+                            onclick: function () { if (mfXToggle(ex, n, !mfXHas(ex.value, n))) fire(); } }, (on ? '✓ ' : '+ ') + n));
+                    });
+                });
+            };
+            var insA = null;   // 보험으로 넣은 이름 (처음 보험 칸을 건드릴 때 지금 값으로 정함 · 저장본 다시 열기도)
+            var insInit = function () { if (insA === null) insA = gc('insY') && g('insName') && mfXHas(ex.value, g('insName')) ? g('insName') : ''; };
+            ['insY', 'insN', 'insName'].forEach(function (n) { var e = sh.querySelector('[data-mf="' + n + '"]'); if (e) { e.addEventListener('focus', insInit); e.addEventListener('pointerdown', insInit); e.addEventListener('keydown', insInit); } });
+            var insSync = function () {
+                insInit();
+                var want = gc('insY') ? g('insName') : '', ch = false;
+                if (insA && insA !== want) ch = mfXToggle(ex, insA, false) || ch;
+                if (want && want !== insA) ch = mfXToggle(ex, want, true) || ch;
+                insA = want;
+                if (ch) fire();
+            };
+            ['insY', 'insN', 'insName'].forEach(function (n) { var e = sh.querySelector('[data-mf="' + n + '"]'); if (e) e.addEventListener('change', function () { setTimeout(insSync, 0); }); });
+        }
         function mfXWire(M) {   // 모바일 확인서: 칸을 고칠 때마다 해지 가능일 · 변경 가능일 · 정책서 확인 줄을 다시 계산
             var sh = M.sheet, xo = sh.querySelector('[data-xend]'), xl = sh.querySelector('[data-pol="x"]'), po = sh.querySelector('[data-pend]'), pl = sh.querySelector('[data-pol="p"]');
             if (!xo || !xl || !po || !pl) return;
@@ -8344,10 +8407,12 @@
             M.xUpd = function () {
                 var x = mfXCalc(sh), pp = mfPCalc(sh);
                 paint(x, xo, xl); paint(pp, po, pl);
+                if (M.xChips) { try { M.xChips(); } catch (eC) { /* 버튼만 못 그림 */ } }
                 var st = [x.pol.st, pp.pol.st];
                 if (driveOn() && !mp.busy && (st.indexOf('load') >= 0 || (st.indexOf('err') >= 0 && Date.now() - mp.at > 60000))) mpLoad();   // 정책서를 아직 못 받았으면 받기
                 return x;
             };
+            mfXChipWire(M);
             sh.addEventListener('input', M.xUpd); sh.addEventListener('change', M.xUpd);
             var k1 = sh.querySelector('[data-mf="keep1"]');
             if (k1) k1.addEventListener('change', function () { if (sh.__kOv && +sh.__kOv !== +digitsOnly(k1.value)) { delete sh.__kOv; delete M.kOv; } setTimeout(function () { M.xUpd(); klAsk(M); }, 0); });   // 유지기간을 직접 고치면: 정책서와 다를 때 확인 팝업
