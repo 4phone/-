@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+dUm36A+YsBD3auJs4O2GsbvwB9753n8M3C0wUWKHkk='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ep21KgLJFA2WIkR30XEFdxll0VS3Dfp4ZrkY/vA+CRY='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -1402,6 +1402,22 @@
         .dm-h { font-size: 18px; font-weight: 800; margin-bottom: 10px; }
         dialog.done-pop { border: 0; border-top: 6px solid #2E9E5B; border-radius: 16px; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px; box-shadow: 0 16px 50px rgba(0,0,0,.3); background: #fff; color: inherit; margin: auto; }
         dialog.done-pop::backdrop { background: rgba(20,22,10,.55); }
+        /* 12-15.1: 마감 지난 미처리 (화면 맨 위 · 팝업) */
+        .late-bar { position: sticky; top: 0; z-index: 30; margin: 0 0 12px; border-radius: 12px; background: #FFF1F0; border: 2px solid #E03131; color: #8A1C1C; box-shadow: 0 4px 14px rgba(224,49,49,.18); }
+        .late-bar.boss-only { background: #FFF8E6; border-color: #E8A400; color: #6B4A00; box-shadow: none; }
+        .late-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; font-size: 14px; flex-wrap: wrap; }
+        .late-h b { font-size: 15px; } .late-h small { font-weight: 600; } .late-tip { opacity: .75; }
+        .late-list { max-height: 50vh; overflow: auto; padding: 4px 10px 10px; }
+        .late-pop .late-list { max-height: 55vh; padding: 6px 0; }
+        dialog.late-pop { border-top-color: #E03131; width: min(720px, calc(100vw - 32px)); }
+        .late-g h4 { margin: 8px 0 4px; font-size: 13px; }
+        .late-row { display: grid; grid-template-columns: 118px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; background: #fff; border: 1px solid #F5C2C2; margin-top: 5px; color: #222; }
+        .late-d { display: flex; flex-direction: column; font-size: 13px; } .late-d small { color: #E03131; font-weight: 800; }
+        .late-t { font-size: 14px; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+        .late-a { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+        @media (max-width: 640px) { .late-row { grid-template-columns: 1fr; } .late-a { justify-content: flex-start; } }
+        @media print { .late-bar { display: none !important; } }
+        .btn-undo { border-color: #E8A400 !important; color: #8A5A00 !important; }
         .done-pop .dn-note { font-size: 14px; color: #8A5A00; margin: 8px 0 0; }
         .done-pop label { display: block; font-weight: 700; margin: 14px 0 6px; font-size: 15px; }
         .done-pop textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; border: 1px solid #CFD3C4; border-radius: 10px; padding: 10px; resize: vertical; min-height: 84px; }
@@ -2586,7 +2602,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-14.9';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-15.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -3524,6 +3540,17 @@
             if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
             setTimeout(function () { try { ta.focus(); } catch (e) { /* 무시 */ } }, 0);
         }
+        function undoRun(t0) {   // 12-15.1: 잘못 처리완료한 업무·일정 → 미처리(할 일)로 되돌리기 (대표만 · canChangeStatus)
+            var x = curOf(db.tasks, t0); if (!x) { toast('다른 기기에서 지운 업무예요.'); return; }
+            if (x.status !== 'done') { toast('이미 미처리 상태예요.'); render(); return; }
+            if (!canChangeStatus(x)) { toast('완료한 업무는 대표님만 되돌릴 수 있어요.'); return; }
+            if (!confirm('"' + String(x.title || '').slice(0, 60) + '"\n\n처리완료를 취소하고 ⏳ 미처리(할 일)로 되돌릴까요?\n(담당: ' + staffName(x.staffId) + ' · 마감 ' + (x.due ? koDate(x.due) : '없음') + ')')) return;
+            if (!setTaskStatus(x, 'todo')) return;
+            var dn = new Date(), ln = '↩ 처리완료 취소 → 미처리로 되돌림 (' + (dn.getMonth() + 1) + '/' + dn.getDate() + ' ' + pad(dn.getHours()) + ':' + pad(dn.getMinutes()) + ' ' + staffName(me) + ')', mb = String(x.memo || '').replace(/\s+$/, '');
+            x.memo = (mb ? mb.slice(0, Math.max(0, MEMO_MAX - ln.length - 1)) + '\n' : '') + ln;
+            stamp(x); commit('⏳ 미처리로 되돌렸어요. ' + staffName(x.staffId) + ' 님 할 일에 다시 보여요.');
+        }
+        function undoBtn(x, cls) { return x && x.status === 'done' && isBoss() ? h('button', { type: 'button', class: 'btn btn-sm btn-undo' + (cls ? ' ' + cls : ''), 'data-act': 'undo-done', title: '잘못 처리완료한 것을 미처리로 되돌려요', onclick: function (e) { if (e) e.stopPropagation(); undoRun(x); } }, '↩ 미처리로') : null; }
         function doneRun(t0, m) {   // 팝업에서 [완료]를 누른 뒤 실제 완료 처리 (그 사이 동기화로 바뀐 최신 업무 기준)
             var x = curOf(db.tasks, t0); if (!x) { toast('다른 기기에서 지운 업무예요.'); return; }
             if (x.status === 'done') { toast('이미 완료된 업무예요.'); render(); return; }
@@ -4107,7 +4134,8 @@
                         h('div', { class: 'cs-act' },
                             h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'cs-day', onclick: function () { var d = parseYmd(it.date); state.calY = d.getFullYear(); state.calM = d.getMonth(); state.selDate = it.date; state.dayPop = it.date; render(); } }, '그 날 보기'),
                             h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { if (it.k === 'e') editEvent(it.e); else editTask(it.t); } }, '수정'),
-                            x && x.status !== 'done' && !x.ext ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'data-act': 'cs-done', onclick: function () { doneAsk(it.title, function (m) { doneRun(x, m); }); } }, '완료') : null));
+                            x && x.status !== 'done' && !x.ext ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'data-act': 'cs-done', onclick: function () { doneAsk(it.title, function (m) { doneRun(x, m); }); } }, '완료') : null,
+                            undoBtn(x)));
                 })));
                 if (hit.length > show.length) res.appendChild(h('button', { type: 'button', class: 'btn btn-sm cs-more', 'data-fk': 'cs-more', onclick: function () { more++; paint(); } }, '더 보기 (' + (hit.length - show.length) + '건 더)'));
             }
@@ -4148,7 +4176,7 @@
                                 h('div', { class: 'dpop-main' }, h('div', { class: 'dpop-t' }, e.title, evStateTag(e)), e.memo ? h('div', { class: 'dpop-memo' }, e.memo) : null,
                                     h('div', { class: 'dpop-who' }, whoTag(e.staffId, e.staffId ? null : '전체'))),
                                 h('div', { class: 'dpop-act' }, h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { editEvent(e); } }, '수정'),
-                                    et && et.status !== 'done' && !et.ext ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: function () { done(et, e.title); } }, '완료') : null));
+                                    et && et.status !== 'done' && !et.ext ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: function () { done(et, e.title); } }, '완료') : null, undoBtn(et)));
                         }) : h('div', { class: 'dpop-empty' }, '이 날은 등록된 일정이 없어요.'),
                         h('h4', {}, '✅ 마감 업무 ' + tks.length + '건'),
                         tks.length ? tks.map(function (t) {
@@ -4159,7 +4187,7 @@
                                     tl.length ? h('div', { class: 'dpop-tm' }, tl.join(' · ')) : null,
                                     h('div', { class: 'dpop-who' }, whoTag(t.staffId, t.staffId ? null : '미지정'))),
                                 h('div', { class: 'dpop-act' }, h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { editTask(t); } }, '수정'),
-                                    t.status !== 'done' ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: function () { done(t, t.title); } }, '완료') : null));
+                                    t.status !== 'done' ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: function () { done(t, t.title); } }, '완료') : null, undoBtn(t)));
                         }) : h('div', { class: 'dpop-empty' }, '이 날 마감인 업무가 없어요.')),
                     h('div', { class: 'dpop-foot' },
                         h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'dpop-tasks', onclick: function () { state.dayPop = ''; state.date = key; state.who = MODE === 'mine' ? WHO : 'all'; state.status = 'all'; render(); dwGo('tasks'); } }, '이 날 업무 목록으로'),
@@ -6067,6 +6095,59 @@
 
         /* --- 관리자: 직원 계정 관리 (설정) --- */
         function pendingCount() { return acctUi.list ? acctUi.list.filter(function (a) { return a.status === 'pending'; }).length : 0; }
+        /* 12-15.1: 마감 날짜가 지났는데 처리 안 한 업무(캘린더 할 일 포함) → 담당자 화면 맨 위에 처리할 때까지 계속 · 로그인 뒤 · 1시간마다 팝업 */
+        function lateList(sid) {
+            var today = ymd(new Date());
+            return (db && db.tasks || []).filter(function (t) { return t && !closed(t) && t.due && t.due < today && (sid === '*' ? !!t.staffId : t.staffId === sid); })
+                .sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : String(a.title || '').localeCompare(String(b.title || '')); });
+        }
+        function lateDays(d) { return Math.round((parseYmd(ymd(new Date())) - parseYmd(d)) / 86400000); }
+        function lateRow(t, all) {
+            return h('div', { class: 'late-row', 'data-fk': 'late-row' },
+                h('span', { class: 'late-d' }, h('b', {}, koDate(t.due)), h('small', {}, lateDays(t.due) + '일 지남')),
+                h('span', { class: 'late-t' }, t.title, all ? h('span', { class: 'late-w' }, ' ', whoTag(t.staffId)) : null),
+                h('span', { class: 'late-a' },
+                    h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'late-edit', onclick: function () { closeLateDlg(); editTask(t); } }, '수정·날짜 변경'),
+                    h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'data-act': 'late-done', onclick: function () { closeLateDlg(); doneAsk(t.title, function (m) { doneRun(t, m); }); } }, '완료')));
+        }
+        var lateUi = { open: false, popAt: 0 };
+        function lateNote() {
+            if (!db || !authed || !me) return null;
+            var mine = lateList(me), boss = isBoss(), staffL = boss ? lateList('*').filter(function (t) { return t.staffId !== me; }) : [];
+            if (!mine.length && !staffL.length) return null;
+            var by = Object.create(null); staffL.forEach(function (t) { by[t.staffId] = (by[t.staffId] || 0) + 1; });
+            var sum = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).map(function (k) { return staffName(k) + ' ' + by[k]; }).join(' · ');
+            var list = lateUi.open ? h('div', { class: 'late-list' },
+                mine.length ? h('div', { class: 'late-g' }, boss && staffL.length ? h('h4', {}, '내 업무 ' + mine.length + '건') : null, mine.map(function (t) { return lateRow(t, false); })) : null,
+                staffL.length ? h('div', { class: 'late-g' }, h('h4', {}, '직원 업무 ' + staffL.length + '건'), staffL.map(function (t) { return lateRow(t, true); })) : null) : null;
+            return h('div', { class: 'late-bar' + (mine.length ? '' : ' boss-only'), 'data-note': 'late', role: 'alert' },
+                h('div', { class: 'late-h' },
+                    h('span', {}, h('b', {}, '⏰ 마감 지난 미처리 ' + (mine.length ? mine.length + '건' : '')), mine.length ? ' · 가장 오래된 건 ' + koDate(mine[0].due) + ' (' + lateDays(mine[0].due) + '일 지남)' : '',
+                        staffL.length ? h('small', {}, (mine.length ? ' · ' : ' ') + '직원 ' + staffL.length + '건: ' + sum) : null,
+                        h('small', { class: 'late-tip' }, ' — 완료하거나 날짜를 바꿀 때까지 계속 보여요')),
+                    h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'late-toggle', 'aria-expanded': lateUi.open ? 'true' : 'false', onclick: function () { lateUi.open = !lateUi.open; render(); } }, lateUi.open ? '목록 접기 ▴' : '목록 보기 ▾')),
+                list);
+        }
+        function closeLateDlg() { var d = document.getElementById('late-pop'); if (d) { try { d.close(); } catch (e) { /* 무시 */ } if (d.parentNode) d.parentNode.removeChild(d); } }
+        function lateDlg() {   // 담당자에게 팝업 (내 업무만 · 대표는 내 것 + 직원 요약)
+            if (!db || !authed || !me || document.getElementById('late-pop') || document.querySelector('dialog[open]')) return false;
+            if (state.view === 'forms' && state.form) return false;   // 가입 확인서 쓰는 중에는 끝나고 (화면 맨 위 줄은 그대로)
+            var mine = lateList(me); if (!mine.length) return false;
+            var d = document.createElement('dialog'); d.id = 'late-pop'; d.className = 'done-pop late-pop'; d.setAttribute('data-fk', 'late-pop'); d.setAttribute('aria-label', '마감 지난 미처리 업무');
+            d.appendChild(h('div', {},
+                h('div', { class: 'dm-h' }, '⏰ 마감 지난 미처리 업무 ' + mine.length + '건'),
+                h('p', { class: 'dn-note' }, staffName(me) + ' 님, 날짜가 지났는데 아직 처리하지 않은 업무예요. 완료하거나 날짜를 바꿔 주세요. (처리할 때까지 1시간마다 다시 알려 드려요)'),
+                h('div', { class: 'late-list' }, mine.slice(0, 30).map(function (t) { return lateRow(t, false); }), mine.length > 30 ? h('p', { class: 'dn-tip' }, '… 외 ' + (mine.length - 30) + '건은 화면 맨 위 [목록 보기]에서') : null),
+                h('div', { class: 'dn-foot' }, h('button', { type: 'button', class: 'btn btn-primary', 'data-act': 'late-ok', onclick: closeLateDlg }, '확인'))));
+            d.addEventListener('cancel', function (e) { e.preventDefault(); closeLateDlg(); });
+            document.body.appendChild(d);
+            if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+            lateUi.popAt = Date.now();
+            return true;
+        }
+        setInterval(function () {   // 로그인 뒤 1분 · 그 뒤 1시간마다 (다른 창이 열려 있으면 닫힐 때까지 기다림)
+            try { if (!authed || !db || !me || document.hidden) return; if (Date.now() - lateUi.popAt < (lateUi.popAt ? 3600000 : 0)) return; if (!lateUi.first) { lateUi.first = Date.now(); return; } if (Date.now() - lateUi.first < 60000 && !lateUi.popAt) return; lateDlg(); } catch (e) { /* 알림만 못 띄움 */ }
+        }, 30000);
         function pendingNote() {   // 승인을 기다리는 가입이 있으면 관리자에게 알림
             var n = pendingCount();
             if (!n || !db || !db.account || db.account.role !== 'admin' || state.view === 'settings') return null;
@@ -8441,7 +8522,7 @@
             }
             if (ev) {
                 if (t && closed(t)) return { st: 'kept' };   // 이미 끝낸 업무는 그대로
-                var sidK = ev.sidM && staffById(ev.staffId) ? ev.staffId : info.sid;   // 담당자를 직접 바꾼 일정은 그 담당자 그대로
+                var sk0 = staffById(ev.staffId), sidK = ev.sidM && sk0 && !(sk0.adm && bossEvTo()) ? ev.staffId : info.sid;   // 담당자를 직접 바꾼 일정은 그 담당자 그대로 (12-15.1: 대표님으로 된 건 임찬양)
                 if (ev.date === info.date && ev.title === info.title && ev.memo === info.memo && ev.staffId === sidK && t) return { st: 'same' };
                 var moved = ev.date !== info.date;
                 ev.title = info.title; ev.date = info.date; ev.memo = info.memo; ev.staffId = sidK;
@@ -8542,7 +8623,17 @@
                     if (t && t.staffId !== to) { t.staffId = to; stamp(t); n++; }
                 });
             });
-            if (n) commit('📱 대표님 판매건의 요금제 변경·부가서비스 해지 일정 ' + n + '건을 ' + BOSS_EV_TO + ' 님 담당으로 옮겼어요.');
+            /* 12-15.1: 장부 줄과 이어지지 않은 예전 일정·할 일(자동 등록 이전 · 가입고객리스트에서 들어온 것 · 직접 바꾼 것)도
+               요금제 변경·부가서비스 해지 일정·할 일이 대표님 담당이고 아직 처리 안 했으면 모두 임찬양 */
+            var AUTO = /^\s*(📱\s*요금제\s*변경|📵\s*부가\s*서비스\s*해지)/, isB = function (sid) { var s = staffById(sid); return !!(s && s.adm); };
+            db.events.forEach(function (ev) {
+                if (!ev || !AUTO.test(ev.title || '')) return;
+                var t = evTask(ev); if (t && closed(t)) return;
+                if (isB(ev.staffId)) { ev.staffId = to; stamp(ev); n++; }
+                if (t && isB(t.staffId)) { t.staffId = to; stamp(t); n++; }
+            });
+            db.tasks.forEach(function (t) { if (t && AUTO.test(t.title || '') && !closed(t) && isB(t.staffId)) { t.staffId = to; stamp(t); n++; } });
+            if (n) commit('📱 대표님 담당이던 요금제 변경·부가서비스 해지 일정·할 일 ' + n + '건을 ' + BOSS_EV_TO + ' 님 담당으로 옮겼어요.');
             return n;
         }
         setInterval(function () { try { if (authed && db && isBoss() && (!driveOn() || driveState.status === 'ok')) bossEvMove(); } catch (e) { /* 무시 */ } }, 300000);   // 5분마다 (새 일정 · 다른 기기에서 만든 일정도)
@@ -22252,7 +22343,7 @@
                             h('button', { type: 'button', class: 'btn btn-sm dm-btn', 'data-fk': 'dm-mine-open', onclick: function () { dmMine(); } }, '📨 내 전달함' + (dmMineNew() ? ' (확인 전 ' + dmMineNew() + ')' : '')),
                             h('button', { type: 'button', class: 'btn btn-sm', onclick: acctLogout }, '로그아웃'), h('button', { type: 'button', class: 'btn btn-sm', onclick: lock }, '잠그기'))
                         : h('div', { class: 'rail-foot' }, isBoss() ? h('button', { type: 'button', class: 'btn btn-sm dm-btn', 'data-fk': 'dm-open', onclick: dmList }, '📨 전달 · 업무 확인' + (dmWait() ? ' (확인 전 ' + dmWait() + ')' : '')) : h('button', { type: 'button', class: 'btn btn-sm dm-btn', 'data-fk': 'dm-mine-open', onclick: function () { dmMine(); } }, '📨 내 전달함' + (dmMineNew() ? ' (확인 전 ' + dmMineNew() + ')' : '')), h('label', { for: 'me-sel' }, '내 이름'), meSel, h('button', { type: 'button', class: 'btn btn-sm', onclick: lock }, '잠그기'))),
-                h('main', { class: 'main' }, appWarn, verNote(), pendingNote(), note, content, driveFooter())));
+                h('main', { class: 'main' }, appWarn, verNote(), lateNote(), pendingNote(), note, content, driveFooter())));
             mfMoving = false;
             clMemoPaint();   // 상담 메모 창: 화면을 새로 그려도 적던 내용 그대로
             glAfterRender();   // 가입고객리스트: 표 스크롤 위치·선택 칸 되살리기
