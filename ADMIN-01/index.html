@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-62kw0eXL8Bcin4Es3zoeZKv05YiUzXlbO2X9V2UTs/g='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+dUm36A+YsBD3auJs4O2GsbvwB9753n8M3C0wUWKHkk='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2586,7 +2586,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-14.8';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-14.9';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -9173,17 +9173,28 @@
             if (a && a.fee) { rec.fee = String(a.fee); if (a.adj) rec.adj = String(a.adj); if (a.gv && !(M.pg && +M.pg)) rec.gv = String(a.gv); rec.fa = ('단가표 자동: ' + a.src).slice(0, 200); }
             return a;
         }
+        /* 12-14.9: 확인서를 고쳐 다시 저장할 때 상품(통신사·요금제·TV·유형·접수처·결합 등)이 바뀌었으면
+           예전 액면단가·단가표 상품권을 쓰지 않고 새로 계산 → 장부 한 줄 복사 · 가입고객리스트에 바로 반영 */
+        var REG_FEE_SIG = ['dealer', 'carrier', 'model', 'plan', 'type', 'disc', 'extra', 'ins', 'combKind', 'comb', 'wdp', 'welf', 'dcm', 'birth'];
+        function regFeeSig(r) { return r ? REG_FEE_SIG.map(function (f) { return String(r[f] || '').normalize('NFC').replace(/\s+/g, ' ').trim(); }).join('|') : ''; }
         function regUpsert(M, y, m, d) {   // 드라이브 저장 성공 → 장부에 추가 (같은 확인서를 다시 저장하면 그 줄을 고침)
             if (!db || !M.sheet) return false;
             if (!db.regs) db.regs = [];
             var rec = regFromForm(M.sheet, M.kind, ymd(new Date(y, m - 1, d)));
+            var ex0 = M.regId ? db.regs.filter(function (x) { return x.id === M.regId; })[0] : null, nsig = regFeeSig(rec);
+            var fchg = ex0 ? regFeeSig(ex0) !== nsig : !!(M.feeSig && M.feeSig !== nsig);
+            if (fchg) { M.fee = ''; M.pg = ''; }   // 상품이 바뀜 → 단가표로 다시 계산
             if (M.fee && +M.fee) rec.fee = String(+M.fee);   // 상담에서 고른 상품 수수료 (접수 메모로 넘어온 값)
             if (rec.kind === 'wired' && M.pg && +M.pg) rec.gv = String(+M.pg);   // 유선상품권 = 단가표 상품권 (없으면 확인서 상품권)
             M.feeRes = regFeeAuto(M, rec);   // 수수료(액면단가) 자동 · 부가 추가&차감
+            if (fchg && ex0 && rec.type !== '렌탈' && !rec.fee) setTimeout(function () { toast('⚠ 상품이 바뀌었는데 액면단가를 다시 계산하지 못했어요. 장부에서 액면단가를 확인해 주세요.'); }, 1200);
+            if (fchg && rec.fee) M.fee = rec.fee;
+            M.feeSig = nsig;
             var ex = M.regId ? db.regs.filter(function (x) { return x.id === M.regId; })[0] : null;
             if (!rec.addr && !(ex && ex.addr)) { var ia = regAddrFromIntake(rec); if (ia) rec.addr = ia; }   // 주소: 확인서 → 장부에 적어 둔 값 → 신분증 요청 접수 메모 순서
             if (ex) {
                 REG_FIELDS.forEach(function (f) { if (REG_MANUAL[f]) return; if (rec[f]) ex[f] = rec[f]; else if (!/^(addr|bank|pay|fre|fee|adj|fa)$/.test(f)) delete ex[f]; });   // 주소·입금계좌·지원금은 확인서에 비어 있으면 장부에 적어 둔 값을 지우지 않음   // 주소는 확인서에 비어 있으면 장부에 적어 둔 값을 지우지 않음
+                if (fchg && rec.fee && !rec.adj) delete ex.adj;   // 12-14.9: 다시 계산한 단가에 부가 추가&차감이 없으면 예전 값도 지움
                 ex.kind = rec.kind; ex.date = rec.date; stamp(ex);
             } else {
                 rec.id = uid(); rec.u = 0; db.regs.push(stamp(rec)); M.regId = rec.id;
@@ -9540,7 +9551,7 @@
         function mfdSave(M) {   // 고객 정보·서명이 들어 있어 팀 키로 암호화해서 이 기기에만 (서버로 보내지 않음)
             if (!M || !M.sheet || M.scan || !db) return Promise.resolve(false);
             var ser = mfSer(M); if (!M.did) M.did = M.kind + '-' + uid();
-            var snap = { kind: M.kind, v: mfVals(M), sig: M.sig || {}, meta: { regId: M.regId || '', saved: M.saved || '', savedId: M.savedId || '', savedFolder: M.savedFolder || '', contactId: M.contactId || '', pg: M.pg || '', fee: M.fee || '', dirty: !!M.dirty } };
+            var snap = { kind: M.kind, v: mfVals(M), sig: M.sig || {}, meta: { regId: M.regId || '', saved: M.saved || '', savedId: M.savedId || '', savedFolder: M.savedFolder || '', contactId: M.contactId || '', pg: M.pg || '', fee: M.fee || '', feeSig: M.feeSig || '', dirty: !!M.dirty } };
             var did = M.did;
             return ensureTeam().then(function (t) { return encryptText(t.encKey, JSON.stringify(snap), 'mfd-v1:' + did); }).then(function (b) {
                 var txt = JSON.stringify({ t: Date.now(), k: M.kind, by: staffName(me), b: b });
@@ -9559,7 +9570,7 @@
                 Object.keys(M.box || {}).forEach(function (k) { if (snap.sig && snap.sig[k]) M.sig[k] = snap.sig[k]; paintSig(M, k); });
                 [].forEach.call(M.sheet.querySelectorAll('input[data-mf]:not([type=checkbox]):not([type=radio]):not([type=file]), textarea[data-mf]'), function (el) { if (el.value) el.dispatchEvent(new Event('input', { bubbles: true })); });
                 M.sheet.dispatchEvent(new Event('change', { bubbles: true }));
-                var mt = snap.meta || {}; M.regId = mt.regId || ''; M.saved = mt.saved || ''; M.savedId = mt.savedId || ''; M.savedFolder = mt.savedFolder || ''; M.contactId = mt.contactId || ''; M.pg = mt.pg || ''; M.fee = mt.fee || ''; M.dirty = !!mt.dirty;
+                var mt = snap.meta || {}; M.regId = mt.regId || ''; M.saved = mt.saved || ''; M.savedId = mt.savedId || ''; M.savedFolder = mt.savedFolder || ''; M.contactId = mt.contactId || ''; M.pg = mt.pg || ''; M.fee = mt.fee || ''; M.feeSig = mt.feeSig || ''; M.dirty = !!mt.dirty;
                 if (M.saved) try { mfSaveBtn(M); } catch (e2) { /* 무시 */ }
                 M.did = did; M.draftSer = mfSer(M); M.touched = true;
                 mforms[snap.kind] = M; state.view = 'forms'; state.form = snap.kind; render(); window.scrollTo(0, 0);
@@ -15360,6 +15371,7 @@
                 el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); n++;
             });
             if (M.appSync) M.appSync();
+            M.feeSig = M.fee || M.pg ? regFeeSig(regFromForm(sh, 'wired', ymd(new Date()))) : '';   // 12-14.9: 상담에서 고른 상품 (저장 전에 상품을 바꾸면 수수료 새로 계산)
             window.scrollTo(0, 0);
             toast(n ? '접수 메모 내용으로 유선 가입 확인서 ' + n + '칸을 채웠어요. 접수처·가입 유형·이전 통신사·결합 칸을 확인해 주세요.' : '접수 메모에 채울 내용이 없어요. 메모를 먼저 적어 주세요.');
         }
