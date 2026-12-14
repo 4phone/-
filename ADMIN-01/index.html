@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fl/PSfqgwH+hn59/3+dHzVkvsVqSzZmlBuQorRj1ejM='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-em8ha4P+zXfrWveiKXG5HddbRj8wkU0CxTngXk+fwUQ='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2568,7 +2568,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-14.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-14.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -6871,9 +6871,9 @@
             };
             sheet.addEventListener('input', function (e) { if (e.target && e.target.getAttribute && e.target.getAttribute('data-mf') === 'netUse') dealerCar(); });
             sheet.addEventListener('change', function (e) { var n0 = e.target && e.target.getAttribute ? e.target.getAttribute('data-mf') : ''; if (n0 === 'netUse' || (M.kind !== 'mobile' && n0 === 'tRent')) setTimeout(dealerCar, 0); });
-            var giftOff = function () {   // 유선: 사은품 총 '없음' → 나머지 사은품 칸 잠금
+            var giftOff = function () {   // 유선: 사은품 총을 직접 '없음'으로 고르면 → 나머지 사은품 칸 잠금
                 var tot = q('giftT'); if (!tot) return;
-                var off = /^없음$/.test(String(tot.value || '').trim());
+                var off = /^없음$/.test(String(tot.value || '').trim()) && tot.value !== (tot.getAttribute('data-auto') || '');   // 12-14.2: 상품권만 '없음'을 골라 합계가 저절로 '없음'이 된 경우는 잠그지 않음 (본사·추가지원금 계속 적기)
                 if (off === !!M.giftOff) return;
                 M.giftOff = off;
                 MF_GIFT.concat(['dpBank', 'dpNo', 'dpOwner', 'dpSame']).forEach(function (n) {
