@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ep21KgLJFA2WIkR30XEFdxll0VS3Dfp4ZrkY/vA+CRY='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PotGtgQ7HlwK5noOCQm541XyjRW/uDVujppr4DfruYg='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2602,7 +2602,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-15.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-15.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -12243,7 +12243,7 @@
                 h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'vs-back-cal', onclick: function () { var e0 = isRng ? r.to - 1 : r.from; vs.calView = new Date(e0); vs.calView = new Date(vs.calView.getFullYear(), vs.calView.getMonth(), 1); if (!isRng) { vs.ra = 0; vs.rb = 0; } vsTabGo('cal'); } }, '← 달력으로'),
                 isRng ? h('button', { type: 'button', class: 'btn btn-sm', 'data-fk': 'vs-rng-again', onclick: function () { vs.calView = new Date(r.from); vs.calView = new Date(vs.calView.getFullYear(), vs.calView.getMonth(), 1); vsTabGo('cal'); vs.rsel = true; vs.ra = 0; vs.rb = 0; render(); } }, '📆 다른 기간 고르기') : null) : null;
             var rows = items.slice(0, 300).map(function (x) {
-                return h('div', { class: 'vs-row' + (vsAd(x) ? ' ad' : '') }, h('div', { class: 'ib-time' }, ibTime(x.t), x.ai && x.ai.du ? h('span', { class: 'ib-dur', title: '통화 시간 (녹음 길이)' }, '⏱ ' + durTxt(x.ai.du)) : null), h('div', { class: 'vs-src' }, vsLb(x)),
+                return h('div', { class: 'vs-row' + (vsAd(x) ? ' ad' : ''), 'data-ak': 'vs' + x.t + '_' + String(x.did || x.ip || '').slice(0, 24) }, h('div', { class: 'ib-time' }, ibTime(x.t), x.ai && x.ai.du ? h('span', { class: 'ib-dur', title: '통화 시간 (녹음 길이)' }, '⏱ ' + durTxt(x.ai.du)) : null), h('div', { class: 'vs-src' }, vsLb(x)),
                     h('div', { class: 'vs-det' }, h('span', { class: 'vs-how' }, '→ ' + vsPlain(x)[1]), vsKw(x) ? h('br') : null, vsKw(x) ? h('b', { class: 'vs-kw' }, vsKw(x)) : null,
                         vsDetail(x) ? h('details', { class: 'vs-tech' }, h('summary', {}, '자세히'), vsDetail(x)) : null), h('div', {}, h('span', { class: 'ib-dev' }, x.dev === 'm' ? '모바일' : 'PC')));
             });
@@ -22279,6 +22279,7 @@
             gl.dayKey = k;
         }, 60000);
         /* ---------- 전체 화면 ---------- */
+        var renderView = '';   // 12-15.2: 마지막으로 그린 화면 (같은 화면 다시 그리기면 보던 자리 유지)
         function render() {
             if (taskDrag && authed && db) return;   // 업무를 끄는 중: 놓으면 바로 다시 그림
             if (mp.hist && !(state.view === 'policy' && state.pol.mob)) mphBack(true);   // 지난 모바일 단가표 보기는 그 화면에서만
@@ -22289,6 +22290,20 @@
             if (!authed || !db) { renderLogin(); return; }
             ssSet(VIEW_KEY, state.view + '|' + (state.view === 'forms' ? state.form || '' : ''));
             var keepEl = null, keepSel = null, keepY = window.scrollY;
+            /* 12-15.2: 같은 화면을 다시 그릴 때(실시간 인입·자동 새로고침) 보던 자리 그대로 — 보던 줄(data-ak) 기준, 없으면 스크롤 높이 */
+            var rvKey = state.view + '|' + (state.view === 'forms' ? state.form || '' : ''), rvSame = renderView === rvKey, rvAk = null, rvAkTop = 0;
+            var rvBox = [], rvOpen = [];   // 같은 화면: 스크롤 칸(오른쪽 홈페이지 인입 등) 자리 + 펼친 '자세히'
+            if (rvSame) { try {
+                [].forEach.call(document.querySelectorAll('#app [data-fk]'), function (el) {
+                    if (el.scrollTop > 0 && el.scrollHeight > el.clientHeight) {
+                        var bx = el.getBoundingClientRect(), ak = null, akT = 0, ks = el.querySelectorAll('[data-ak]');
+                        for (var i = 0; i < ks.length; i++) { var kr = ks[i].getBoundingClientRect(); if (kr.bottom > bx.top + 40 && kr.height) { ak = ks[i].getAttribute('data-ak'); akT = kr.top - bx.top; break; } }
+                        rvBox.push({ fk: el.getAttribute('data-fk'), st: el.scrollTop, sl: el.scrollLeft, ak: ak, akT: akT });
+                    }
+                });
+                [].forEach.call(document.querySelectorAll('#app [data-ak] details[open]'), function (d) { var r = d.closest('[data-ak]'); if (r) rvOpen.push(r.getAttribute('data-ak')); });
+            } catch (eB) { rvBox = []; rvOpen = []; } }
+            if (rvSame && keepY > 0) { try { var aks = document.querySelectorAll('#app [data-ak]'); for (var ai = 0; ai < aks.length; ai++) { var ar = aks[ai].getBoundingClientRect(); if (ar.bottom > 60 && ar.height) { rvAk = aks[ai].getAttribute('data-ak'); rvAkTop = ar.top; break; } } } catch (eA) { rvAk = null; } }
             mfAll(function (F) { if (ae && F.el.contains(ae)) keepEl = ae; });   // 가입 확인서 작성 중 화면이 새로 그려져도 쓰던 칸 그대로
             if (idr.ui && ae && idr.ui.form.contains(ae)) keepEl = ae;          // 신분증 요청 입력 중에도 쓰던 칸·커서 그대로
             if (keepEl) { try { keepSel = [keepEl.selectionStart, keepEl.selectionEnd]; } catch (e) { keepSel = null; } }
@@ -22353,6 +22368,24 @@
                 if (keepSel && keepSel[0] != null) { try { keepEl.setSelectionRange(keepSel[0], keepSel[1]); } catch (e) { /* 체크 칸 등 */ } }
             }
             if (isMf && window.scrollY !== keepY) window.scrollTo(0, keepY);
+            else if (rvSame && keepY > 0) {
+                var akEl = rvAk ? document.querySelector('#app [data-ak="' + rvAk.replace(/["\\]/g, '') + '"]') : null;
+                if (akEl) { var dy = akEl.getBoundingClientRect().top - rvAkTop; if (Math.abs(dy) >= 1) window.scrollBy(0, dy); }
+                else if (window.scrollY !== keepY) window.scrollTo(0, keepY);
+            }
+            if (rvSame) {
+                var akQ = function (k) { return '[data-ak="' + String(k).replace(/["\\]/g, '') + '"]'; };
+                rvOpen.forEach(function (k) { try { var r = document.querySelector('#app ' + akQ(k)); var d = r && r.querySelector('details'); if (d) d.open = true; } catch (eO) { /* 무시 */ } });
+                rvBox.forEach(function (b) {
+                    try {
+                        var el = document.querySelector('#app [data-fk="' + b.fk + '"]'); if (!el) return;
+                        el.scrollTop = b.st; el.scrollLeft = b.sl;
+                        var a = b.ak ? el.querySelector(akQ(b.ak)) : null;
+                        if (a) { var dy = a.getBoundingClientRect().top - el.getBoundingClientRect().top - b.akT; if (Math.abs(dy) >= 1) el.scrollTop += dy; }
+                    } catch (eR) { /* 무시 */ }
+                });
+            }
+            renderView = rvKey;
             if (fk) {
                 var again = document.querySelector('[data-fk="' + fk + '"]');
                 if (again) { again.focus({ preventScroll: true }); if (fkSel && again.setSelectionRange) { try { again.setSelectionRange(fkSel[0], fkSel[1]); } catch (e) { /* 날짜 칸 등 */ } } }
