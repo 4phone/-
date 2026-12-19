@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WTxOH0+HEmr12/YiGx/Jj+QqqybiADfCZ5Oz9p0Gpjg='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zlSQIpZ5OBkd6isRhQ7fHLbghsPlTtntzeoHiSJYKE8='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -534,7 +534,18 @@
         .t-row { border-bottom: 1px solid var(--line); }
         .t-row:last-child { border-bottom: none; }
         .t-row.hi { border-left-color: var(--orange); }
-        .t-row.visit { background: #F4EEFF; border-left: 6px solid #7B4BD6; }   /* 12-14.5: 내방 업무 */
+.t-row.visit { background: #F4EEFF; border-left: 6px solid #7B4BD6; }   /* 12-14.5: 내방 업무 */
+        /* 12-19.1: 반차 · 캘린더 업무(요금제 변경·부가서비스 해지) 강조 */
+        .hd-chip.half { background: #fff; border: 1.5px dashed var(--c); color: #333; font-weight: 700; }
+        .hd-halfp select { margin-left: 6px; font: inherit; padding: 2px 4px; border-radius: 6px; }
+        .hd-sum-half { margin-left: 8px; color: #6B4A00; font-weight: 700; }
+        .cal-off.half { background: #FFF8E6; color: #6B4A00; }
+        .t-row.cal-late { background: #FFF0F0; border-left: 8px solid #E03131; box-shadow: inset 0 0 0 2px #F5A3A3; }
+        .t-row.cal-today { background: #FFF6EA; border-left: 8px solid #E8590C; }
+        .cal-b { display: inline-block; margin-bottom: 3px; padding: 2px 10px; border-radius: 999px; background: #E03131; color: #fff; font-size: 12.5px; font-weight: 800; animation: calBlink 1.6s ease-in-out infinite; }
+        .cal-b.today { background: #E8590C; animation: none; }
+        @keyframes calBlink { 50% { opacity: .55; } }
+        @media (prefers-reduced-motion: reduce) { .cal-b { animation: none; } }
         .t-row.visit .t-title { color: #3D1F7A; font-weight: 800; }
         .t-row.visit.done { background: #F7F4FB; } .t-row.visit.done .t-title { color: var(--hint); font-weight: 600; }
         .vis-b { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 0 3px; padding: 2px 9px; border-radius: 999px; background: #7B4BD6; color: #fff; font-size: 12.5px; font-weight: 800; line-height: 1.5; }
@@ -2602,7 +2613,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-15.5';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-19.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -4006,6 +4017,7 @@
                                 h('b', { class: 'cs-m' }, 'M' + sd.m), h('b', { class: 'cs-t' }, 'T' + sd.t), h('span', { class: 'cs-bm' }, calMan(sd.bm))));
                         })(),
                         (function () { var nm = hdNames(key); return nm.length ? h('span', { class: 'cal-off', title: '휴무: ' + nm.join(', ') }, '🌴 ' + nm.join(', ')) : null; })(),
+                        (function () { var hn = hdHalfNames(key); return hn.length ? h('span', { class: 'cal-off half', title: '반차 (업무 그대로): ' + hn.join(', ') }, '🕐 ' + hn.join(', ')) : null; })(),
                         list.slice(0, 3).map(function (e) { var es = evState(e); return h('span', { class: 'chip' + (es === 'done' ? ' ev-done' : es === 'ext' ? ' ev-ext' : ''), style: '--c:' + staffColor(e.staffId) }, (es === 'done' ? '✓ ' : es === 'ext' ? '→ ' : '') + (e.time ? e.time + ' ' : '') + e.title); }),
                         list.length > 3 ? h('span', { class: 'more' }, '+' + (list.length - 3) + '건 더') : null,
                         tks.length ? h('span', { class: 'cal-tk' + (tOpen ? '' : ' all-done'), title: '마감 업무 ' + tks.length + '건 (남은 ' + tOpen + '건)' }, '✅ 업무 ' + (tOpen ? tOpen + '/' + tks.length : '완료 ' + tks.length)) : null,
@@ -4689,6 +4701,16 @@
                 h('div', { class: 'dlg-foot' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: function () { closeDlg(); } }, '닫기'))));
             showDlg(dlg);
         }
+        var CAL_AUTO_RE = /^\s*(📱\s*요금제\s*변경|📵\s*부가\s*서비스\s*해지)/;
+        function calTask(t) { return !!t && (!!t.evId || CAL_AUTO_RE.test(String(t.title || ''))); }   // 12-19.1: 캘린더 일정에서 생긴 할 일
+        function calLate(t) { return calTask(t) && !closed(t) && !!t.due && t.due < ymd(new Date()); }
+        function calBadge(t) {
+            if (!calTask(t) || closed(t) || !t.due) return null;
+            var dd = dayDiff(t.due, ymd(new Date()));
+            if (dd < 0) return h('span', { class: 'cal-b', title: '캘린더 업무를 아직 처리하지 않았어요. 완료할 때까지 매일 스업 맨 위에 보여요.' }, '📅 캘린더 업무 · ' + koDate(t.due) + ' · ' + (-dd) + '일 지남 · 꼭 처리해 주세요');
+            if (dd === 0) return h('span', { class: 'cal-b today' }, '📅 오늘 처리할 캘린더 업무');
+            return null;
+        }
         function renderTasks() {
             var today = ymd(new Date());
             if (db.acts && db.acts.some(function (a) { return a.e && a.s < Date.now() - ACT_KEEP_DAYS * 86400000; })) setTimeout(actCleanup, 0);
@@ -4698,8 +4720,8 @@
             var list = db.tasks.filter(function (t) {
                 if (bossOnly(t.staffId)) return false;   // 12-01.12: 대표님 업무는 직원에게 안 보임
                 var okWho = state.who === 'all' || (state.who === 'me' ? t.staffId === me : state.who === 'none' ? !t.staffId : t.staffId === state.who);
-                return okWho && (state.status === 'all' || t.status === state.status) && (!state.date || t.due === state.date);
-            }).sort(taskSort);
+                return okWho && (state.status === 'all' || t.status === state.status) && (!state.date || t.due === state.date || (state.date === today && calLate(t)));   // 12-19.1: 오늘 스업에 못 끝낸 캘린더 업무도 계속
+            }).sort(function (a, b) { var la = calLate(a) ? 0 : 1, lb = calLate(b) ? 0 : 1; if (la !== lb) return la - lb; if (!la && !lb && a.due !== b.due) return a.due < b.due ? -1 : 1; return taskSort(a, b); });   // 못 끝낸 캘린더 업무는 맨 위 (오래된 것부터)
             var whoSel = h('select', { id: 'flt-who', 'data-fk': 'flt-who', 'aria-label': '담당자 필터 (위 캘린더도 같이 바뀜)', title: '바꾸면 위 캘린더도 같은 담당자로 바뀌어요', value: state.who },
                 h('option', { value: 'all' }, '전체 직원'), h('option', { value: 'me' }, '내 업무만'),
                 db.staff.filter(function (s) { return !bossOnly(s.id); }).map(function (s) { return h('option', { value: s.id }, s.name); }), h('option', { value: 'none' }, '미지정'));
@@ -4736,9 +4758,9 @@
                 });
                 var pauseBtn = t.status === 'doing' && !t.ext ? h('button', { type: 'button', class: 'btn btn-sm t-pause' + (t.ps ? ' resume' : ''), 'data-act': t.ps ? 'task-resume' : 'task-pause', 'data-fk': 'pz-' + t.id, title: t.ps ? '다시 시작하기' : '잠시 멈추기 (멈춘 시간은 소요시간에서 빠져요)', onclick: function () { togglePause(t); } }, t.ps ? '재시작' : '중지') : null;
                 var tl = taskTimeLines(t);
-                var row = h('div', { class: 't-row' + (t.priority === 'high' ? ' hi' : '') + (t.status === 'done' ? ' done' : '') + (t.ext ? ' ext' : '') + (taskVisit(t) ? ' visit' : ''), 'data-id': t.id, 'data-grp': closed(t) ? 'done' : 'open' },   // 12-14.5: 내방 = 보라색
+                var row = h('div', { class: 't-row' + (t.priority === 'high' ? ' hi' : '') + (t.status === 'done' ? ' done' : '') + (t.ext ? ' ext' : '') + (taskVisit(t) ? ' visit' : '') + (calLate(t) ? ' cal-late' : calBadge(t) ? ' cal-today' : ''), 'data-id': t.id, 'data-grp': closed(t) ? 'done' : 'open' },   // 12-14.5: 내방 = 보라색 · 12-19.1: 캘린더 업무 지남 = 빨강
                     h('div', { class: 't-num' }, num),
-                    h('div', { class: 't-main' }, visitBadge(t), h('div', { class: 't-title', 'data-n': num || null }, t.title), visitDetail(t),
+                    h('div', { class: 't-main' }, calBadge(t), visitBadge(t), h('div', { class: 't-title', 'data-n': num || null }, t.title), visitDetail(t),
                         t.from ? h('span', { class: 't-from' }, '↪ ' + (t.fromDate ? koDate(t.fromDate) + '에서' : '전날에서') + ' 연장된 업무') : null,
                         memoArea(t)),
                     h('div', { class: 't-cell', 'data-label': '담당' }, isBoss() && !closed(t) && !t.ext ? (function () {   // 대표: 담당자 바로 바꾸기
@@ -14437,8 +14459,10 @@
                 if (!isYmd(k) || +k.slice(0, 4) < 2020 || +k.slice(0, 4) > 2100) return;
                 var e = days[k] || {}, seen = Object.create(null);
                 var s = (Array.isArray(e.s) ? e.s : []).map(function (x) { return hdStr(x, 40); }).filter(function (x) { if (!x || seen[x]) return false; seen[x] = 1; return true; }).slice(0, 40);
-                var o = { s: s, all: e.all === true, n: hdStr(e.n, 100) };
-                if (o.s.length || o.all || o.n) out.days[k] = o;
+                var o = { s: s, all: e.all === true, n: hdStr(e.n, 100) }, hh = {};
+                if (e.h && typeof e.h === 'object') Object.keys(e.h).slice(0, 40).forEach(function (id) { var sid = hdStr(id, 40), v = e.h[id]; if (sid && (v === 'am' || v === 'pm') && s.indexOf(sid) < 0) hh[sid] = v; });   // 12-19.1: 반차 (휴무인 직원은 휴무가 먼저)
+                if (Object.keys(hh).length) o.h = hh;
+                if (o.s.length || o.all || o.n || o.h) out.days[k] = o;
             });
             Object.keys(memo).forEach(function (k) { if (/^\d{4}-\d{2}$/.test(k)) { var t = hdStr(memo[k], 300); if (t) out.memo[k] = t; } });
             return out;
@@ -14474,6 +14498,9 @@
             while (d < to && L.length < 5) { L.push(koDate(d)); d = nextDay(d); }
             return L.length ? L.join(', ') + (L.length > 1 ? ' 모두' : '') + ' 휴무라 건너뛰었어요' : '';
         }
+        var HD_HALF = { am: '오전반차', pm: '오후반차' };
+        function hdHalf(d, sid) { var e = hd.data && hd.data.days[d]; return e && e.h && sid && e.h[sid] ? e.h[sid] : ''; }   // 12-19.1: 반차 ('am'|'pm'|'') · 반차는 근무일 (업무 그대로)
+        function hdHalfNames(d) { var e = hd.data && hd.data.days[d]; if (!e || !e.h) return []; return db.staff.slice().sort(byO).filter(function (x) { return e.h[x.id]; }).map(function (x) { return x.name + ' ' + HD_HALF[e.h[x.id]]; }); }
         function hdNames(d) {   // 그 날 휴무 인원 이름
             var e = hd.data && hd.data.days[d]; if (!e) return [];
             var L = e.all ? ['전체 휴무'] : [];
@@ -14549,20 +14576,30 @@
                 var cb = h('input', { type: 'checkbox', value: x.id, checked: e.s.indexOf(x.id) >= 0 });
                 return h('label', { class: 'hd-pick', style: '--c:' + staffColor(x.id) }, cb, h('i', {}), x.name);
             });
+            var halfs = db.staff.slice().sort(byO).map(function (x) {   // 12-19.1: 반차 (업무·일정은 그대로)
+                var sl = h('select', { 'data-sid': x.id, 'aria-label': x.name + ' 반차' }, h('option', { value: '' }, '반차 없음'), h('option', { value: 'am' }, '오전반차'), h('option', { value: 'pm' }, '오후반차'));
+                sl.value = e.h && e.h[x.id] ? e.h[x.id] : '';
+                return h('label', { class: 'hd-pick hd-halfp', style: '--c:' + staffColor(x.id) }, h('i', {}), x.name, sl);
+            });
             var all = h('input', { type: 'checkbox', checked: !!e.all, 'data-act': 'hd-all' });
             var note = h('input', { type: 'text', maxlength: 100, value: e.n || '', placeholder: '예: 추석 연휴 · 오후 반차' });
             dlg.appendChild(h('form', { novalidate: true, onsubmit: function (ev) {
                 ev.preventDefault();
                 var ids = boxes.map(function (l) { return l.querySelector('input'); }).filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
                 var keep = e.s.filter(function (id) { return !staffById(id); });   // 지운 직원 기록은 그대로
-                var nv = { s: keep.concat(ids), all: all.checked, n: note.value.trim() };
+                var nv = { s: keep.concat(ids), all: all.checked, n: note.value.trim() }, hh = {};
+                halfs.forEach(function (l) { var sl = l.querySelector('select'), sid = sl.getAttribute('data-sid'); if (sl.value && ids.indexOf(sid) < 0) hh[sid] = sl.value; });
+                Object.keys(e.h || {}).forEach(function (id) { if (!staffById(id)) hh[id] = e.h[id]; });   // 지운 직원 기록은 그대로
+                if (Object.keys(hh).length) nv.h = hh;
                 closeDlg(); toast('암호화해서 저장하는 중이에요...');
-                hdSave(function (base) { if (nv.s.length || nv.all || nv.n) base.days[d] = nv; else delete base.days[d]; return base; })
+                hdSave(function (base) { if (nv.s.length || nv.all || nv.n || nv.h) base.days[d] = nv; else delete base.days[d]; return base; })
                     .then(function (r) { hdAfterSave(r, koDate(d) + ' 휴무를 저장했어요.'); }, function (err) { alert('휴무표를 저장하지 못했어요.\n' + driveErrText(err)); });
             } }, h('div', { class: 'dlg-head' }, koDate(d) + ' 휴무'),
                 h('div', { class: 'dlg-body' },
                     h('p', { class: 'hd-help' }, '쉬는 직원을 골라 주세요. 저장하면 그 직원의 이 날 업무·일정을 다음 근무일로 옮길지 물어봐요.'),
                     h('div', { class: 'hd-picks' }, boxes),
+                    h('p', { class: 'hd-help' }, '🕐 반차는 근무하는 날로 봐요 — 그 직원의 이 날 업무·일정은 옮기지 않고 그대로 둬요. (휴무에 체크한 직원은 휴무가 먼저)'),
+                    h('div', { class: 'hd-picks hd-halfs' }, halfs),
                     h('label', { class: 'hd-pick hd-all' }, all, h('span', {}, '전체 휴무 (가게 쉬는 날 · 모든 직원)')),
                     h('label', { class: 'hd-note' }, '메모 (선택)', note)),
                 h('div', { class: 'dlg-foot' }, h('button', { type: 'button', class: 'btn', onclick: closeDlg }, '닫기'), h('button', { type: 'submit', class: 'btn btn-primary', 'data-act': 'hd-save' }, '저장'))));
@@ -14587,7 +14624,7 @@
                         var e = base.days[d] || { s: [], all: false, n: '' };
                         if (add) ids.forEach(function (id) { if (e.s.indexOf(id) < 0) e.s.push(id); });
                         else e.s = e.s.filter(function (id) { return ids.indexOf(id) < 0; });
-                        if (e.s.length || e.all || e.n) base.days[d] = e; else delete base.days[d];
+                        if (e.s.length || e.all || e.n || (e.h && Object.keys(e.h).length)) base.days[d] = e; else delete base.days[d];   // 12-19.1: 반차만 있는 날도 남김
                     });
                     return base;
                 }).then(function (r) { hdAfterSave(r, (m + 1) + '월 매주 ' + ws.map(function (i) { return WEEK[i]; }).join('·') + '요일 ' + dates.length + '일에 ' + ids.map(staffName).join(', ') + ' 휴무를 ' + (add ? '넣었어요.' : '뺐어요.')); },
@@ -14619,7 +14656,7 @@
                         var e = base.days[d] || { s: [], all: false, n: '' };
                         if (add) { ids.forEach(function (id) { if (e.s.indexOf(id) < 0) e.s.push(id); }); if (all.checked) e.all = true; }
                         else { e.s = e.s.filter(function (id) { return ids.indexOf(id) < 0; }); if (all.checked) e.all = false; }
-                        if (e.s.length || e.all || e.n) base.days[d] = e; else delete base.days[d];
+                        if (e.s.length || e.all || e.n || (e.h && Object.keys(e.h).length)) base.days[d] = e; else delete base.days[d];   // 12-19.1: 반차만 있는 날도 남김
                     });
                     return base;
                 }).then(function (r) { hd.sel = {}; hd.multi = false; hdAfterSave(r, dates.length + '일에 ' + (ids.map(staffName).join(', ') + (all.checked ? (ids.length ? ' · ' : '') + '전체 휴무' : '')) + ' 휴무를 ' + (add ? '넣었어요.' : '뺐어요.')); },
@@ -14651,7 +14688,7 @@
                 h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', 'data-act': 'hd-refresh', onclick: function () { hd.busy = false; hdLoad(true); toast('새로 확인하고 있어요.'); } }, '새로고침')));
             if (!driveOn()) return h('div', {}, head, h('div', { class: 'panel' }, h('div', { class: 'empty' }, '휴무표는 구글 드라이브 공유 저장소를 연결한 기기에서 쓸 수 있어요. 설정 → 공유 저장소에서 연결해 주세요.')));
             if (!hd.data) { if (!hd.busy && !hd.err) loadOnce('hd', function () { hdLoad(true); }); return h('div', {}, head, h('div', { class: 'panel' }, h('div', { class: 'empty' }, hd.err ? '휴무표를 불러오지 못했어요. ' + hd.err : '휴무표를 불러오는 중이에요...'))); }
-            var note = h('p', { class: 'hd-help' }, boss ? '날짜를 누르면 쉬는 직원을 고를 수 있어요. 휴무가 있는 직원은 [내일로 이동] · 재케어 일정 · 마감보고 익일업무가 모두 휴무 다음 근무일로 자동으로 잡혀요.'
+            var note = h('p', { class: 'hd-help' }, boss ? '날짜를 누르면 쉬는 직원·반차를 고를 수 있어요. 반차는 업무·일정을 그대로 둬요. 휴무가 있는 직원은 [내일로 이동] · 재케어 일정 · 마감보고 익일업무가 모두 휴무 다음 근무일로 자동으로 잡혀요.'
                 : '🔒 휴무표는 대표님만 고칠 수 있어요. 휴무인 날은 [내일로 이동] · 재케어 · 마감보고 익일업무가 다음 근무일로 잡혀요.');
             var bar = h('div', { class: 'cal-bar' },
                 h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'hd-prev', onclick: function () { shift(-1); } }, '이전 달'),
@@ -14662,7 +14699,7 @@
                 boss ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'data-act': 'hd-weekly', onclick: hdWeekly }, '📅 매주 반복 넣기') : null,
                 boss ? h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'hd-memo', onclick: hdMemoEdit }, '📝 이 달 메모') : null);
             var memo = hd.data.memo[y + '-' + pad2(m + 1)];
-            var first = new Date(y, m, 1), offset = first.getDay(), dIn = new Date(y, m + 1, 0).getDate(), total = Math.ceil((offset + dIn) / 7) * 7, today = ymd(now), cells = [], cnt = Object.create(null);
+            var first = new Date(y, m, 1), offset = first.getDay(), dIn = new Date(y, m + 1, 0).getDate(), total = Math.ceil((offset + dIn) / 7) * 7, today = ymd(now), cells = [], cnt = Object.create(null), hcnt = Object.create(null);
             for (var i = 0; i < total; i++) {
                 (function (k) {
                     if (k < 1 || k > dIn) { cells.push(h('div', { class: 'hd-cell blank', 'aria-hidden': 'true' })); return; }
@@ -14670,14 +14707,16 @@
                     var chips = [];
                     if (e && e.all) chips.push(h('span', { class: 'hd-chip all' }, '전체 휴무'));
                     if (e) db.staff.slice().sort(byO).forEach(function (x) { if (e.s.indexOf(x.id) >= 0) { chips.push(h('span', { class: 'hd-chip', style: '--c:' + staffColor(x.id) }, x.name)); cnt[x.id] = (cnt[x.id] || []).concat([k]); } });
-                    var attrs = { class: 'hd-cell' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (key === today ? ' today' : '') + (e ? ' has' : ''), 'data-day': key, 'aria-label': koDate(key) + (e ? ', 휴무 ' + hdNames(key).join(', ') : ', 휴무 없음') };
+                    if (e && e.h) db.staff.slice().sort(byO).forEach(function (x) { if (e.h[x.id]) { chips.push(h('span', { class: 'hd-chip half', style: '--c:' + staffColor(x.id), title: '반차 — 업무는 그대로' }, x.name + ' ' + HD_HALF[e.h[x.id]])); hcnt[x.id] = (hcnt[x.id] || []).concat([k + '일 ' + (e.h[x.id] === 'am' ? '오전' : '오후')]); } });   // 12-19.1
+                    var hdHas = !!(e && (e.all || e.s.length));
+                    var attrs = { class: 'hd-cell' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (key === today ? ' today' : '') + (hdHas ? ' has' : ''), 'data-day': key, 'aria-label': koDate(key) + (hdHas ? ', 휴무 ' + hdNames(key).join(', ') : ', 휴무 없음') + (e && e.h ? ', 반차 ' + hdHalfNames(key).join(', ') : '') };
                     var kids = [h('span', { class: 'cal-num' }, String(k)), chips, e && e.n ? h('span', { class: 'hd-n' }, e.n) : null];
                     if (boss && hd.multi) { attrs.class += hd.sel[key] ? ' picked' : ''; attrs['aria-pressed'] = hd.sel[key] ? 'true' : 'false'; kids.push(h('span', { class: 'hd-tick', 'aria-hidden': 'true' }, hd.sel[key] ? '✔' : '')); }
                     if (boss) { attrs.type = 'button'; attrs.onclick = function () { if (hd.multi) { if (hd.sel[key]) delete hd.sel[key]; else hd.sel[key] = 1; render(); return; } hdDayEdit(key); }; cells.push(h('button', attrs, kids)); }
                     else cells.push(h('div', attrs, kids));
                 })(i - offset + 1);
             }
-            var sum = db.staff.slice().sort(byO).filter(function (x) { return cnt[x.id]; }).map(function (x) { return h('div', { class: 'hd-sum-row' }, whoTag(x.id), h('b', {}, cnt[x.id].length + '일'), h('span', {}, cnt[x.id].join(', ') + '일')); });
+            var sum = db.staff.slice().sort(byO).filter(function (x) { return cnt[x.id] || hcnt[x.id]; }).map(function (x) { return h('div', { class: 'hd-sum-row' }, whoTag(x.id), h('b', {}, (cnt[x.id] || []).length + '일'), h('span', {}, cnt[x.id] ? cnt[x.id].join(', ') + '일' : ''), hcnt[x.id] ? h('span', { class: 'hd-sum-half' }, '🕐 반차 ' + hcnt[x.id].length + '회 (' + hcnt[x.id].join(', ') + ')') : null); });
             var selN = Object.keys(hd.sel).length;
             var mbar = boss && hd.multi ? h('div', { class: 'hd-mbar', role: 'status' }, h('span', {}, selN ? '고른 날 ' + selN + '일' : '쉬는 날을 여러 개 눌러서 고른 뒤 [쉬는 직원 정하기]를 눌러 주세요. (다른 달로 넘겨서 더 골라도 돼요)'),
                 h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'data-act': 'hd-multi-go', disabled: !selN, onclick: hdMultiEdit }, '쉬는 직원 정하기'),
