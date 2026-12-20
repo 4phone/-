@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sIBiTzbKZF6ANFiSQp1VQlOrOX0GkSsHRiKgRJswIpo=' 'sha256-mABPSWmBzeMkiXlVS+bu9AmpOw6UK7t5w9NxHwnJxAI='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com data:; img-src 'self' https: data:; connect-src 'self' https://modil.co.kr https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sIBiTzbKZF6ANFiSQp1VQlOrOX0GkSsHRiKgRJswIpo=' 'sha256-xdBic/KmwccB+wL9ekYoWkhf/6oMEv+MrCfh6iZ179g='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com data:; img-src 'self' https: data:; connect-src 'self' https://modil.co.kr https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0A2B32">
 <title>정수기 · 가전렌탈 | 사거리인터넷</title>
@@ -1286,6 +1286,7 @@ var RENT_GIFT_SHOW = false;
         });
     }
     function renderList() {
+        if (!DATA || !DATA.items || !DATA.items.length) return;   // 12-19: 목록을 아직 못 받았을 때 정렬·고르기를 눌러도 오류 없이
         var cats = catsOf(DATA);
         if (!cats.some(function (c) { return c.name === st.type; })) st.type = cats[0].name;
         navMark();
@@ -1829,18 +1830,25 @@ var RENT_GIFT_SHOW = false;
         document.body.appendChild(btn);
         return btn;
     }
-    function place() {   // 오른쪽 아래에 떠 있는 다른 버튼·바 위로 (가리지 않게)
+    function place() {   // 오른쪽 아래에 떠 있는 다른 버튼·바 위로 (가리지 않게) — 12-19: 화면 전체를 훑지 않고 오른쪽 아래 몇 점만 확인 (빠르게)
         if (!btn) return;
-        var H = window.innerHeight, W = window.innerWidth, need = 0;
-        var all = document.body.getElementsByTagName('*');
-        for (var i = 0; i < all.length; i++) {
-            var el = all[i]; if (el === btn || btn.contains(el)) continue;
-            if (el.offsetParent !== null) continue;   // 고정(fixed)된 것만 offsetParent가 없음 → 나머지는 바로 건너뜀 (빠르게)
-            var cs = getComputedStyle(el);
-            if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
-            var r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
-            if (r.height > H * 0.6 || r.top < H * 0.5 || r.right < W - 80 || r.left > W) continue;   // 화면을 덮는 창 · 위쪽 · 오른쪽 끝이 아닌 것은 빼고
-            need = Math.max(need, H - r.top);
+        var H = window.innerHeight, W = window.innerWidth, need = 0, seen = [];
+        if (!document.elementsFromPoint) { btn.style.bottom = '20px'; return; }
+        var test = function (el) {   // 고정(fixed)된 조상을 찾아 그 위로
+            for (var a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+                if (seen.indexOf(a) >= 0) return; seen.push(a);
+                if (a === btn || btn.contains(a)) return;
+                if (a.offsetParent !== null) continue;   // 고정(fixed)된 것만 offsetParent가 없음
+                var cs = getComputedStyle(a);
+                if (cs.position !== 'fixed') continue;
+                if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return;
+                var r = a.getBoundingClientRect(); if (!r.width || !r.height) return;
+                if (r.height > H * 0.6 || r.top < H * 0.5 || r.right < W - 80 || r.left > W) return;   // 화면을 덮는 창 · 위쪽 · 오른쪽 끝이 아닌 것은 빼고
+                need = Math.max(need, H - r.top); return;
+            }
+        };
+        for (var y = H - 4; y > H * 0.5; y -= 16) {
+            [W - 20, W - 64].forEach(function (x) { var L = document.elementsFromPoint(x, y); for (var i = 0; i < L.length; i++) test(L[i]); });
         }
         btn.style.bottom = (need ? need + 12 : 20) + 'px';
     }
