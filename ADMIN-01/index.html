@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qV5yuhmND0D5wfAqbznR4x6rWskgT3go/g7RRTqjlE8='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TouJs6XYb/9GHCLuOUE0gpkV7LXiKzWG3uNYGLM+SFE='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2614,7 +2614,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-20.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-21.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -12129,12 +12129,12 @@
                 toast('홈페이지 인입 ' + r.label + ' 엑셀을 내려받았어요. (' + items.length + '건)');
             }, function (e) { btn.disabled = false; btn.textContent = label; toast('엑셀을 만들지 못했어요. ' + driveErrText(e)); });
         }
-        /* 광고 부정클릭 의심: 같은 IP(없으면 같은 기기)에서 기간 안에 구글 광고로 3번 이상 */
+        /* 광고 부정클릭 의심: 같은 IP(없으면 같은 기기)에서 기간 안에 광고(구글·12-21.1 네이버 파워링크)로 3번 이상 */
         var VS_AD_MIN = 3;
         function vsAdSus(items) {
             var g = Object.create(null);
             items.forEach(function (x) {
-                if (!(x.ad || x.src === '구글 광고')) return;
+                if (!vsAd(x)) return;   // 12-21.1: 네이버 광고도
                 var k = x.ip ? 'ip:' + x.ip : x.did ? 'd:' + x.did : ''; if (!k) return;
                 var o = g[k] || (g[k] = { ip: x.ip, did: x.did, n: 0, last: 0, first: x.t, dev: x.dev, max7: 0 });
                 o.n++; o.last = Math.max(o.last, x.t); o.first = Math.min(o.first, x.t); o.max7 = Math.max(o.max7, x.adn || 0); if (!o.ip && x.ip) o.ip = x.ip;
@@ -12142,19 +12142,19 @@
             return Object.keys(g).map(function (k) { return g[k]; }).filter(function (o) { return o.n >= VS_AD_MIN || o.max7 >= VS_AD_MIN; }).sort(function (a, b) { return Math.max(b.n, b.max7) - Math.max(a.n, a.max7) || b.last - a.last; });
         }
         function vsAdPanel(all, label) {
-            var ads = all.filter(function (x) { return x.ad || x.src === '구글 광고'; }), sus = vsAdSus(all), ips = sus.filter(function (o) { return o.ip; }).map(function (o) { return o.ip; });
+            var ads = all.filter(vsAd), nAd = ads.filter(function (x) { return x.src === '네이버 광고'; }).length, sus = vsAdSus(all), ips = sus.filter(function (o) { return o.ip; }).map(function (o) { return o.ip; });
             var copyBtn = ips.length ? h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'vs-ip-copy', onclick: function () {
                 copyText(ips.join('\n')).then(function (okd) { toast(okd ? '의심 IP ' + ips.length + '개를 복사했어요. 광고업체에 보내 "IP 제외"에 등록해 달라고 하세요.' : '복사하지 못했어요. 목록을 직접 선택해 복사해 주세요.'); });
             } }, '📋 의심 IP 복사 (' + ips.length + ')') : null;
             return h('div', { class: 'panel vs-panel vs-adg' },
                 h('div', { class: 'vs-h vs-adg-h' }, h('span', {}, '🛡 광고 부정클릭 의심 (' + label + ')'), copyBtn),
-                h('div', { class: 'vs-adg-sum' }, '구글 광고 클릭 ', h('b', {}, ads.length + '건'), ' · 같은 IP·기기에서 ' + VS_AD_MIN + '번 이상 ', h('b', { class: sus.length ? 'bad' : '' }, sus.length + '곳')),
+                h('div', { class: 'vs-adg-sum' }, '광고 클릭 ', h('b', {}, ads.length + '건'), ' (구글 ' + (ads.length - nAd) + ' · 네이버 ' + nAd + ')', ' · 같은 IP·기기에서 ' + VS_AD_MIN + '번 이상 ', h('b', { class: sus.length ? 'bad' : '' }, sus.length + '곳')),
                 sus.length ? sus.slice(0, 50).map(function (o) {
                     return h('div', { class: 'vs-adg-row' }, h('b', { class: 'vs-adg-ip' }, o.ip || '(IP 없음 · 기기 ' + o.did + ')'),
                         h('span', { class: 'vs-adg-n' }, '이 기간 ' + o.n + '번' + (o.max7 > o.n ? ' · 7일 최대 ' + o.max7 + '번' : '')),
                         h('span', { class: 'vs-adg-t' }, '마지막 ' + ibTime(o.last)), h('span', { class: 'ib-dev' }, o.dev === 'm' ? '모바일' : 'PC'));
-                }) : h('div', { class: 'empty' }, ads.length ? '반복 클릭 의심이 없어요.' : '이 기간에 구글 광고로 들어온 기록이 없어요.'),
-                h('p', { class: 'ib-help' }, '※ 같은 기기에서 7일 안에 광고 클릭이 ' + VS_AD_MIN + '번째가 되면 홈페이지에 안내창이 떠요. 의심 IP를 복사해 광고업체에 보내면 구글 광고 [IP 제외]에 등록해 그 사람에게 광고가 안 보이게 할 수 있어요. IP는 90일 뒤 지워져요 (방문 기록은 6개월 보관).'));
+                }) : h('div', { class: 'empty' }, ads.length ? '반복 클릭 의심이 없어요.' : '이 기간에 광고(구글·네이버)로 들어온 기록이 없어요.'),
+                h('p', { class: 'ib-help' }, '※ 같은 기기에서 7일 안에 광고 클릭이 ' + VS_AD_MIN + '번째가 되면 홈페이지에 안내창이 떠요. 의심 IP를 복사해 구글 광고 [IP 제외] · 네이버 검색광고 [노출 제한 IP]에 등록하면(광고업체에 보내도 돼요) 그 사람에게 광고가 안 보여요. 네이버 광고는 12/21부터 IP를 같이 기록해요. IP는 90일 뒤 지워져요 (방문 기록은 6개월 보관).'));
         }
         /* 12-03 (#41): 홈페이지 인입 — 오늘·어제 탭 + 📅 달력(날짜별 방문 수, 날짜 누르면 그 날 자세히) + 디테일(어제 대비·광고 클릭·검색어 순위·시간대별·날짜별) */
         var VS_TABS = [['day', '오늘'], ['yd', '어제'], ['week', '최근 7일'], ['10d', '최근 10일'], ['month', '최근 30일'], ['cal', '📅 달력 보기']];

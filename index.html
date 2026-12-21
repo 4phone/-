@@ -4483,7 +4483,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             var bot = /bot|crawl|spider|slurp|yeti|daum(oa)?-?bot|headlesschrome|lighthouse|preview/i.test(navigator.userAgent || '');
             var first = true;
             try { first = sessionStorage.getItem('sg_visit') !== '1'; sessionStorage.setItem('sg_visit', '1'); } catch (e) { first = true; }
-            var so = !bot ? sourceOf() : null, adv = so && so.src === '구글 광고' ? sgAdMark() : null;   // 광고로 들어왔으면 이 기기의 광고 클릭 기록 (같은 클릭 새로고침은 1번만)
+            var so = !bot ? sourceOf() : null, adv = so && (so.src === '구글 광고' || so.src === '네이버 광고') ? sgAdMark() : null;   // 12-21: 네이버 파워링크도 부정클릭 확인(IP·기기·7일 클릭 수)   // 광고로 들어왔으면 이 기기의 광고 클릭 기록 (같은 클릭 새로고침은 1번만)
             if (!bot && (first || (adv && adv.fresh))) {
                 var keys = []; try { new URLSearchParams(location.search).forEach(function (v, k) { if (keys.indexOf(k) < 0 && /^[A-Za-z0-9_]{1,20}$/.test(k)) keys.push(k); }); } catch (e) { /* 무시 */ }
                 var inFrame = false; try { inFrame = window.top !== window.self; } catch (e) { inFrame = true; }
