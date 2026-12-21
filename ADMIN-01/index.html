@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dmOc6175cdDXXRqEIbjpMwNIxUvDUH6qM/yBCo8XIuU='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qV5yuhmND0D5wfAqbznR4x6rWskgT3go/g7RRTqjlE8='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2607,13 +2607,14 @@
         // 공유 저장소 주소는 반드시 구글 Apps Script 웹 앱 주소여야 합니다 (그 밖의 주소로는 어떤 요청도 보내지 않음)
         var DRIVE_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{10,200}\/exec$/;
         var DRIVE_TIMEOUT_MS = 25000;   // 응답을 기다리는 최대 시간
+        var DRIVE_SAVE_WAIT_MS = 45000; // 12-20.1: 장부 받기·올리기는 서버가 다른 저장을 기다릴 수 있어(최대 20초) 넉넉히 · 전에는 25초에 끊겨 '응답이 늦어요'가 떴음
         var ACCT_POLL_MS = 15000;       // 승인 대기 화면에서 15초마다 승인 여부 확인
         var ACCT_QUIET_MS = 60000;      // 관리자 화면: 승인 대기 건수는 동기화할 때 최대 1분에 한 번 확인
         var ACCT_ITER = 300000;         // 계정 비밀번호를 한 방향 변환값으로 바꾸는 반복 횟수
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-19.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-20.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -3003,7 +3004,9 @@
             var raw = lsGet(LEGACY_DB_KEY); if (!raw) return null;
             try { return normalizeDb(JSON.parse(raw)); } catch (e) { return null; }
         }
-        function commit(msg) { saveDb(); render(); if (msg) toast(msg); requestSync(DRIVE_PUSH_DELAY_MS); }
+        var syncDirty = 0, syncClean = 0, syncFails = 0, syncRetryT = null;   // 12-20.1: 고친 횟수 · 드라이브에 올라간 지점 · 연속 실패 수
+        function commit(msg) { syncDirty++; saveDb(); render(); if (msg) toast(msg); requestSync(DRIVE_PUSH_DELAY_MS); }
+        function syncPending() { return !!(authed && db && driveOn() && !accountGate() && driveState.status !== 'keyerror' && syncDirty > syncClean); }
         function delNote() { return driveOn() ? '\n공유 저장소에 연결되어 있어서 다른 직원의 화면에서도 사라지고, 되돌릴 수 없어요.' : ''; }
         function stamp(it) { it.u = Math.max(Date.now(), (it.u || 0) + 1); return it; }   // 수정 시각 기록 (같은 항목은 항상 더 커지게)
         function tomb(id) { db.del[id] = Date.now(); }                                    // 삭제 기록
@@ -5366,6 +5369,11 @@
                 return j;
             }, function (e) { clearTimeout(timer); throw e; });
         }
+        function syncSoft(e) {   // 12-20.1: 잠깐 지나가는 오류인지 (다시 하면 되는 것)
+            if (!e) return false;
+            if (e.name === 'AbortError' || e.name === 'TypeError') return true;   // 응답 늦음 · 인터넷 잠깐 끊김
+            return ['busy', 'server', 'conflict', 'http', 'data_missing', 'shape'].indexOf(e.code) >= 0;
+        }
         function driveErrText(e) {
             if (e && e.code === 'old_app') return '예전 사거리온 화면이에요. 새로고침(Ctrl+F5)으로 새 화면을 연 뒤 다시 해 주세요.';
             if (e && e.code === 'bad_action') return '서버 프로그램(Apps Script)이 예전 버전이에요. 새 코드로 바꿔서 "새 버전"으로 다시 배포해 주세요.';
@@ -5539,24 +5547,38 @@
             if (!driveOn()) return Promise.resolve(acc);
             var snap = uMap(), plain = JSON.stringify(dataSnapshot()), url0 = db.drive.url, k0 = db.drive.k;
             return encryptText(team.encKey, plain, 'drive-v1').then(function (blob) {
-                return driveCall(db.drive.url, 'put', { token: team.token, baseRev: rev, blob: blob });
+                return driveCall(db.drive.url, 'put', { token: team.token, baseRev: rev, blob: blob }, DRIVE_SAVE_WAIT_MS);
             }).then(function (j) { db.drive.rev = j.rev; lastRemote = { url: url0, k: k0, rev: j.rev, text: plain }; markSynced(snap); return acc; }, function (e) {
-                if (e && e.code === 'conflict' && tries < 4) {   // 다른 직원이 먼저 저장함 → 그 내용을 받아 합친 뒤 다시 저장
-                    return mergeRemote(e.reply, team).then(function (st) { acc.conflicts += st.conflicts; return st.needPush ? pushLoop(team, st.rev, tries + 1, acc) : acc; });
+                if (e && e.code === 'conflict' && tries < 12) {   // 다른 직원이 먼저 저장함 → 그 내용을 받아 합친 뒤 다시 저장 (12-20.1: 4번 → 12번 · 여러 명이 겹치면 조금씩 시간 차)
+                    return mergeRemote(e.reply, team).then(function (st) {
+                        acc.conflicts += st.conflicts; if (!st.needPush) return acc;
+                        if (tries < 1) return pushLoop(team, st.rev, tries + 1, acc);   // 처음 한 번은 바로
+                        var wait = 150 + Math.random() * Math.min(5000, 300 * Math.pow(2, tries));   // 12-20.1: 겹친 사람끼리 같은 순간에 다시 올리지 않게 (무작위 간격)
+                        return new Promise(function (ok) { setTimeout(ok, wait); }).then(function () {
+                            if (!driveOn()) return acc;
+                            return driveCall(db.drive.url, 'get', { token: team.token, rev: db.drive.rev }, DRIVE_SAVE_WAIT_MS).then(function (j) {   // 기다린 사이 바뀐 것 먼저 받기 (안 바뀌었으면 짧은 답)
+                                if (j && j.same === true && !remoteReusable(j.rev)) return driveCall(db.drive.url, 'get', { token: team.token }, DRIVE_SAVE_WAIT_MS);
+                                return j;
+                            }).then(function (j) { return mergeRemote(j, team); }).then(function (st2) {
+                                acc.conflicts += st2.conflicts;
+                                return st2.needPush ? pushLoop(team, st2.rev, tries + 1, acc) : acc;
+                            });
+                        });
+                    });
                 }
                 throw e;
             });
         }
         function doSync() {
             if (!driveOn() || !authed || accountGate()) return Promise.resolve({ ok: false });
-            var team = null, info = { changedLocal: false, pushed: false, changedRev: false, marked: false, conflicts: 0 };
+            var team = null, info = { changedLocal: false, pushed: false, changedRev: false, marked: false, conflicts: 0 }, seq0 = syncDirty;
             if (driveState.status !== 'error' && driveState.status !== 'keyerror') driveState.status = 'syncing';
             function attempt() {
                 return ensureTeam().then(function (t) {
                     team = t;
                     var ask = { token: team.token };
                     if (typeof db.drive.rev === 'number' && remoteReusable(db.drive.rev)) ask.rev = db.drive.rev;   // 받아 둔 내용과 같으면 암호문은 생략해 달라고 요청
-                    return driveCall(db.drive.url, 'get', ask);
+                    return driveCall(db.drive.url, 'get', ask, DRIVE_SAVE_WAIT_MS);
                 })
                     .then(function (j) {
                         if (!driveOn()) throw new Error('off');
@@ -5585,6 +5607,7 @@
                 if (!authed || !db || !driveOn()) return { ok: false };
                 var wasOk = driveState.status === 'ok';
                 driveState = { status: 'ok', at: new Date(), msg: '' };
+                if (seq0 > syncClean) syncClean = seq0; syncFails = 0; clearTimeout(syncRetryT); syncRetryT = null;   // 12-20.1: 여기까지 드라이브에 올라감
                 if (info.changedLocal || info.changedRev || info.pushed || info.marked) saveDb();
                 var healed = 0; try { healed = autoTaskHeal(); } catch (he) { healed = 0; }
                 if (healed) { saveDb(); info.changedLocal = true; requestSync(DRIVE_PUSH_DELAY_MS); }   // 빠졌던 담당자 할 일을 다시 넣었으면 바로 올림
@@ -5596,8 +5619,13 @@
                 if (!authed || !db || !driveOn()) return { ok: false, error: e };
                 if (e && AUTH_CODES.indexOf(e.code) >= 0) { handleAuthError(e); return { ok: false, error: e, auth: true }; }
                 var key = e && (e.code === 'bad_key' || e.code === 'decrypt');
-                var msg = driveErrText(e), changed = driveState.status !== (key ? 'keyerror' : 'error') || driveState.msg !== msg;
-                driveState = { status: key ? 'keyerror' : 'error', at: driveState.at, msg: msg };
+                var msg = driveErrText(e), soft = !key && syncSoft(e);
+                syncFails++;
+                if (soft) { clearTimeout(syncRetryT); syncRetryT = setTimeout(function () { syncRetryT = null; runSync(); }, Math.min(30000, 2000 * Math.pow(2, Math.min(syncFails - 1, 4))) * (0.75 + Math.random() * 0.5)); }   // 12-20.1: 자동 재시도 (2→4→8→16→30초)
+                if (soft && syncFails <= 3) msg = '';   // 12-20.1: 잠깐 막힌 건 빨간 안내 없이 다시 시도 (3번 연속 실패하면 안내)
+                var nst = key ? 'keyerror' : soft && syncFails <= 3 ? 'syncing' : 'error';
+                var changed = driveState.status !== nst || driveState.msg !== msg;
+                driveState = { status: nst, at: driveState.at, msg: msg };
                 if (changed) render(); else actSvMark();
                 return { ok: false, error: e };
             });
@@ -5618,7 +5646,7 @@
         function flushSync() { if (pushArmed && authed && db) { clearTimeout(pushTimer); pushArmed = false; runSync(); } }   // 창을 닫거나 숨길 때: 기다리던 저장을 바로 올림
         window.addEventListener('pagehide', flushSync);
         document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushSync(); });
-        window.addEventListener('beforeunload', function (e) { if (actUnsaved()) { flushSync(); e.preventDefault(); e.returnValue = ''; } });   // 실업 기록이 아직 서버에 안 올라갔으면 한 번 더 확인
+        window.addEventListener('beforeunload', function (e) { if (actUnsaved() || syncPending()) { flushSync(); if (!pushArmed && syncPending() && !syncQueued) runSync(); e.preventDefault(); e.returnValue = ''; } });   // 12-20.1: 고친 내용이 아직 드라이브에 안 올라갔으면 한 번 더 확인   // 실업 기록이 아직 서버에 안 올라갔으면 한 번 더 확인
         function startPoll() { stopPoll(); pollTimer = setInterval(function () { if (document.visibilityState === 'visible') runSync(); }, DRIVE_POLL_MS); }
         function stopPoll() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
         document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') requestSync(300); });
@@ -5861,7 +5889,7 @@
             var st = driveState;
             if (!driveOn() || st.status === 'error' || st.status === 'keyerror') return null;
             return h('div', { class: 'sync-foot' }, h('div', { class: 'sync-foot-inner', role: 'status' },
-                h('span', {}, h('b', {}, '공유 저장소 연결됨 '), (st.at ? fmtClock(st.at) + '에 동기화했어요. ' : '동기화하는 중이에요. ') + '내용은 암호화되어 구글 드라이브에 저장돼요.'),
+                h('span', {}, h('b', {}, '공유 저장소 연결됨 '), (syncPending() ? '고친 내용을 드라이브에 올리는 중이에요. ' : st.at ? fmtClock(st.at) + '에 동기화했어요. ' : '동기화하는 중이에요. ') + '내용은 암호화되어 구글 드라이브에 저장돼요.'),
                 h('button', { type: 'button', class: 'btn btn-sm', onclick: syncManual }, '지금 동기화')));
         }
         function driveBlock() {
