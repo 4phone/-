@@ -6763,5 +6763,41 @@ document.addEventListener('keydown', function (e) {
     } catch (er) { }
 });
 </script>
+<!-- 12-21: 겨울 눈 내리기 (은은하게 · 12/1~2/28만 · 클릭 막지 않음 · CSS 움직임이라 화면 그리기에 부담 거의 없음 · 움직임 줄이기 설정이면 안 나옴) -->
+<style>
+    #sg-snow { position: fixed; inset: 0; pointer-events: none; z-index: 950; overflow: hidden; contain: strict; }
+    #sg-snow i { position: absolute; top: -12px; display: block; border-radius: 50%; background: #fff; box-shadow: 0 0 2px rgba(110,140,170,.55); will-change: transform; animation: sgSnowFall linear infinite; }
+    @keyframes sgSnowFall {
+        0%   { transform: translate3d(0, 0, 0); }
+        25%  { transform: translate3d(12px, 27vh, 0); }
+        50%  { transform: translate3d(-6px, 54vh, 0); }
+        75%  { transform: translate3d(10px, 81vh, 0); }
+        100% { transform: translate3d(-4px, 108vh, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) { #sg-snow { display: none; } }
+    @media print { #sg-snow { display: none; } }
+</style>
+<script>
+(function () {
+    try {
+        var m = new Date().getMonth() + 1;
+        if (!(m === 12 || m === 1 || m === 2)) return;                        // 겨울에만 (3월 1일부터 저절로 안 나옴)
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        function go() {
+            if (document.getElementById('sg-snow')) return;
+            var box = document.createElement('div'); box.id = 'sg-snow'; box.setAttribute('aria-hidden', 'true');
+            var n = window.innerWidth < 600 ? 14 : 28, h = '';                // 과하지 않게: 휴대폰 14개 · PC 28개
+            for (var i = 0; i < n; i++) {
+                var r = (2 + Math.random() * 3.2).toFixed(1), d = (11 + Math.random() * 10).toFixed(1);
+                h += '<i style="left:' + (Math.random() * 100).toFixed(2) + '%;width:' + r + 'px;height:' + r + 'px;opacity:' + (0.55 + Math.random() * 0.35).toFixed(2) +
+                     ';animation-duration:' + d + 's;animation-delay:-' + (Math.random() * d).toFixed(1) + 's"></i>';
+            }
+            box.innerHTML = h; document.body.appendChild(box);
+        }
+        if (document.readyState === 'complete') setTimeout(go, 1200);          // 첫 화면이 다 뜬 뒤에 시작 (처음 뜨는 속도에 영향 없게)
+        else window.addEventListener('load', function () { setTimeout(go, 1200); });
+    } catch (e) { /* 눈은 꾸밈이라 문제가 생겨도 홈페이지는 그대로 */ }
+})();
+</script>
 </body>
 </html>
