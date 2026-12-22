@@ -29,7 +29,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="manifest" href="manifest.webmanifest">
     <!-- ★ 렌탈 사은품·지원금 표시 스위치 (2026-11-16 대표님 지시: 잠깐 숨김 · 다시 보이게 하려면 true, rental.html 의 RENT_GIFT_SHOW 도 같이) -->
-    <script>window.SG_RENT_GIFT_SHOW = false;</script>
+    <script>window.SG_RENT_GIFT_SHOW = false;
+    /* 12-22: TV 상품 채널 수 (보여 주기만 · 통신사 공식·안내 기준 · 헬로비전은 지역마다 달라 '여') */
+    window.sgTvCh = function (n) { var k = String(n || '').replace(/\s+/g, '').toUpperCase(); var M = { '라이트TV': '240', '모든GTV': '250', '실속형TV': '219', '프리미엄TV': '253', '스탠다드TV': '235', 'ALLTV': '255', 'TV베이직': '194', '뉴이코노미TV': '110여', '뉴베이직TV': '240여', '뉴프리미엄TV': '240여' }; return M[k] ? M[k] + (/여$/.test(M[k]) ? ' 채널' : '채널') : ''; };
+    </script>
     <!-- 투명 파비콘 적용 완료 -->
     <link rel="icon" href="사거리로고_투명.png" type="image/png">
     
@@ -727,6 +730,9 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
         /* 12-08: 버튼 아래 안심 한 줄 · 버튼을 4칸 타일 위로 (눌러야 할 곳이 먼저 보이게) */
         .sg-trust { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 14px 0 0; padding: 0; font-size: 14px; color: rgba(244,250,248,0.82); letter-spacing: -0.2px; }
         .sg-trust span { white-space: nowrap; }
+        .sgk-chips[data-k="tv"] .sgk-chip small { white-space: pre-line; }
+        .pc-text-btn:has(.tv-ch) { flex-direction: column; gap: 2px; }
+        .tv-ch { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 600; opacity: .72; letter-spacing: -0.2px; }   /* 12-22 TV 채널 수 */
         .sg-ctas + .sg-trust + .sg-tiles { margin-top: 36px; }
         .sg-carriers { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 40px; font-size: 13px; color: rgba(244,250,248,0.55); letter-spacing: .3px; }
         .sg-carriers i { width: 3px; height: 3px; border-radius: 50%; background: rgba(255,255,255,0.35); }
@@ -3129,7 +3135,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
                 const priceN = parseInt(((dc > 0 ? r[6] : r[4]) || '0').replace(/[^0-9]/g, ''), 10) || 0;
                 const price = priceN.toLocaleString() + '원';
                 const gift = ty === '요금할인형' ? (r[7] || '설치비 전액 지원!') : ((r[7] || '0').indexOf('원') >= 0 ? r[7] : (r[7] || '0') + '원');
-                const label = ty === '결합' ? r[2] + ' + ' + r[3] : ty === '단독' ? r[2] + ' 인터넷' : r[2] + (r[3] ? ' · ' + r[3] : '');
+                const label = ty === '결합' ? r[2] + ' + ' + r[3] + (window.sgTvCh(r[3]) ? ' (' + window.sgTvCh(r[3]) + ')' : '') : ty === '단독' ? r[2] + ' 인터넷' : r[2] + (r[3] ? ' · ' + r[3] : '');
                 const b = document.createElement('button'); b.type = 'button'; b.className = 'map-prod';
                 const L = document.createElement('span'); L.className = 'map-prod-n';
                 const lb = document.createElement('b'); lb.textContent = label; const lg = document.createElement('small'); lg.textContent = (ty === '요금할인형' ? '혜택 ' : '사은품 ') + gift; L.appendChild(lb); L.appendChild(lg);
@@ -3602,7 +3608,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
                 tvLayer.style.display = 'block';
                 finalRows.sort((a, b) => (parseInt(b[6].replace(/[^0-9]/g, "")) || 0) - (parseInt(a[6].replace(/[^0-9]/g, "")) || 0));
                 finalRows.forEach((row, i) => {
-                    const btn = document.createElement('div'); btn.className = 'pc-text-btn' + (i === 0 ? ' active' : ''); btn.textContent = row[3].trim();
+                    const btn = document.createElement('div'); btn.className = 'pc-text-btn' + (i === 0 ? ' active' : ''); btn.textContent = row[3].trim(); btn.setAttribute('data-tv', row[3].trim()); if (window.sgTvCh(row[3])) { const ch = document.createElement('small'); ch.className = 'tv-ch'; ch.textContent = window.sgTvCh(row[3]); btn.appendChild(ch); }
                     btn.onclick = function() { document.querySelectorAll('#pc-tv-product-box .pc-text-btn').forEach(b => b.classList.remove('active')); this.classList.add('active'); pc_showResult(row, selectedSpeed); };
                     tvBox.appendChild(btn);
                 });
@@ -3666,7 +3672,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             let tv = "";
             if (pc_curProd === '결합') {
                 const activeTvBtn = document.querySelector('#pc-tv-product-box .pc-text-btn.active');
-                if (activeTvBtn) tv = activeTvBtn.innerText;
+                if (activeTvBtn) tv = activeTvBtn.getAttribute('data-tv') || activeTvBtn.innerText;
             }
             document.getElementById('pc-calc-popup-overlay').classList.remove('active');
             openDirectFromBest(pc_curProv, pc_curProd, pc_currentActiveSpeed, tv, currentCalculatedPrice.replace('월 ', ''), currentGiftStatusText.replace('현금 사은품 ', '').replace(' 증정', '').replace(' 지원', ''));
@@ -3732,7 +3738,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             let tvs = [...new Set(targetRows.map(r => r[3].trim()))];
             
             tvs.forEach(tv => {
-                container.innerHTML += `<button class="mq-btn-item" onclick="nextMobileStep(5, '${tv}')">${tv}</button>`;
+                container.innerHTML += `<button class="mq-btn-item" onclick="nextMobileStep(5, '${tv}')">${tv}${window.sgTvCh(tv) ? '<small class="tv-ch">' + window.sgTvCh(tv) + '</small>' : ''}</button>`;
             });
         }
 
@@ -3884,7 +3890,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             const tel = document.getElementById('sidebar-telecom').value; const speed = document.getElementById('sidebar-speed').value; const tvGroup = document.getElementById('sidebar-tv-group'); tvGroup.innerHTML = '';
             let filtered = allData.filter(row => { if(!row[0] || !row[1] || !row[3]) return false; let isMatch = (tel === 'KT' && row[0].includes('KT')) || (tel === 'LG' && row[0].includes('LG')) || (tel === 'SK' && row[0].includes('SK')) || (tel === '스카이' && row[0].includes('스카이')) || (tel === '헬로' && row[0].includes('헬로')); return isMatch && row[1].trim() === '결합' && row[2].trim() === speed; });
             filtered.sort((a, b) => (parseInt(b[6].replace(/[^0-9]/g, "")) || 0) - (parseInt(a[6].replace(/[^0-9]/g, "")) || 0));
-            let tvs = [...new Set(filtered.map(r => r[3].trim()))]; tvs.forEach(t => { tvGroup.innerHTML += `<div class="direct-option-btn" onclick="selectSidebarTv('${t}', this)">${t}</div>`; });
+            let tvs = [...new Set(filtered.map(r => r[3].trim()))]; tvs.forEach(t => { tvGroup.innerHTML += `<div class="direct-option-btn" onclick="selectSidebarTv('${t}', this)">${t}${window.sgTvCh(t) ? '<small class="tv-ch">' + window.sgTvCh(t) + '</small>' : ''}</div>`; });
         }
 
         function selectSidebarTv(val, el) { document.querySelectorAll('#sidebar-tv-group .direct-option-btn').forEach(b => b.classList.remove('active')); el.classList.add('active'); document.getElementById('sidebar-tvprod').value = val; calcSidebarResult(); }
@@ -4921,7 +4927,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             var sp = speeds(st.prov, st.type); if (sp.indexOf(st.speed) < 0) st.speed = sp.indexOf('500M') >= 0 ? '500M' : (sp[0] || '');
             fill('speed', sp.map(function (s) { return [s, s, HINT[s] || '', false]; }));
             var tvStep = $('sgk-tv-step'), showTv = st.prov && st.type === '결합'; tvStep.hidden = !showTv; $('sgk-mob-n').textContent = showTv ? '5' : '4';
-            if (showTv) { var tl = tvs(st.prov, st.speed); if (tl.indexOf(st.tv) < 0) st.tv = tl.indexOf(DEF_TV[st.prov]) >= 0 ? DEF_TV[st.prov] : (tl[0] || ''); fill('tv', tl.map(function (t) { return [t, t, t === DEF_TV[st.prov] ? '기본 추천' : '', false]; })); }
+            if (showTv) { var tl = tvs(st.prov, st.speed); if (tl.indexOf(st.tv) < 0) st.tv = tl.indexOf(DEF_TV[st.prov]) >= 0 ? DEF_TV[st.prov] : (tl[0] || ''); fill('tv', tl.map(function (t) { var ch = window.sgTvCh(t); return [t, t, [ch, t === DEF_TV[st.prov] ? '기본 추천' : ''].filter(Boolean).join('\n'), false]; })); }
             fill('mob', [['y', '있어요', '휴대폰 결합 할인', false], ['n', '없어요', '', false]]);
             // 계산
             var mob = st.mob === 'y', pick = null, list = [];
@@ -4936,7 +4942,7 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             else gEl.textContent = gt || '상담 시 안내';
             $('sgk-gnote').textContent = '설치 당일 지급';
             var fEl = $('sgk-fee'); fEl.textContent = '월 ' + pick.fee.toLocaleString() + '원'; var fs = document.createElement('small'); fs.textContent = mob && num(pick.r[5]) > 0 ? '휴대폰 결합 시' : '기본 요금'; fEl.appendChild(fs);
-            var label = FULL[pick.p] + ' · ' + (st.type === '결합' ? '인터넷 ' + pick.r[2] + ' + ' + pick.r[3] : '인터넷 ' + pick.r[2]);
+            var label = FULL[pick.p] + ' · ' + (st.type === '결합' ? '인터넷 ' + pick.r[2] + ' + ' + pick.r[3] + (window.sgTvCh(pick.r[3]) ? ' (' + window.sgTvCh(pick.r[3]) + ')' : '') : '인터넷 ' + pick.r[2]);
             $('sgk-pick').textContent = (st.prov ? '' : '가장 많이 주는 곳: ') + label;
             if (!st.prov) list.slice(0, 5).forEach(function (x, i) {
                 var li = document.createElement('li'); if (i === 0) li.className = 'top';
@@ -6218,7 +6224,7 @@ if (typeof module !== 'undefined') module.exports = SGAI;
                         var g = S(x.gift, 120), k = cn + '|' + model + '|' + N(x.contractMonths) + '|' + fee, gw = Object.prototype.hasOwnProperty.call(G, k) ? G[k] : null;
                         if (!g && typeof gw === 'number' && gw > 0) g = giftTxt(gw);
                         if (!RG()) g = '';   // 렌탈 사은품 숨김 중
-                        plans.push({ m: N(x.contractMonths), fee: fee, g: g, biz: /사업자/.test(S(x.benefit, 80)), ct: S(x.careType, 60) });   // 11-18 모딜 새 칸: 사업자 전용 · 관리 방식
+                        plans.push({ m: N(x.contractMonths), fee: fee, g: g, biz: /사업자/.test(S(x.benefit, 80)), ct: S(x.careType, 60) });   // 11-18 렌탈 새 칸: 사업자 전용 · 관리 방식
                     });
                     if (plans.length) cos.push({ name: cn, plans: plans });
                 });

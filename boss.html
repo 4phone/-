@@ -631,6 +631,27 @@
         .lh-kiosk li b { color: #F3E5AB; }
         .lh-dot { flex: none; width: 6px; height: 6px; margin-top: 8px; border-radius: 50%; background: #D4AF37; }
         .lh-kiosk p { margin: 12px 0 0 0; font-size: 12.5px; color: rgba(237,230,214,0.55); word-break: keep-all; }
+        /* 12-22 신규·기존 · 약정 · 원하는 통신사 선택 (4개 상담창 공통) */
+        .lh-modal { --bx: 212,175,55; --bxl: #F3E5AB; }
+        #lh-office { --bx: 143,184,232; --bxl: #DCEBFA; }
+        #lh-multi, #lh-stay { --bx: var(--ar); --bxl: var(--al); }
+        .bx-wrap { margin-bottom: 18px; padding: 15px 16px 16px; border-radius: 16px; border: 1px solid rgba(var(--bx),0.32); background: rgba(var(--bx),0.05); }
+        .bx-q { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .bx-q b { font-size: 15px; color: #F4F2EC; }
+        .bx-q .bx-pick { font-size: 13px; font-weight: 700; color: var(--bxl); opacity: .85; }
+        .bx-q2, .bx-sub { margin-top: 14px; }
+        .bx-sub[hidden] { display: none; }
+        .bx-row { display: grid; gap: 8px; margin-top: 10px; }
+        .bx-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .bx-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .bx-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .bx-btn { min-height: 46px; min-width: 0; padding: 8px 6px; border-radius: 11px; border: 1px solid rgba(var(--bx),0.32); background: rgba(255,255,255,0.03); color: #EEF0F3; font: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.25; cursor: pointer; word-break: keep-all; transition: background .15s, border-color .15s; }
+        .bx-btn small { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 600; opacity: .72; }
+        .bx-btn:hover { border-color: rgba(var(--bx),0.75); }
+        .bx-btn:focus-visible { outline: 2px solid var(--bxl); outline-offset: 2px; }
+        .bx-btn[aria-pressed="true"] { border-color: transparent; background: linear-gradient(135deg, var(--bxl), rgb(var(--bx))); color: #12110D; }
+        .bx-tip { margin: 8px 0 0; font-size: 12px; color: rgba(255,255,255,0.6); }
+        @media (max-width: 480px) { .bx-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bx-btn { font-size: 14px; } }
         .lh-form { margin-top: 24px; padding-top: 22px; border-top: 1px solid rgba(212,175,55,0.16); }
         .lh-status { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
         .lh-status-btn { height: 46px; border-radius: 12px; border: 1px solid rgba(212,175,55,0.25); background: transparent; color: rgba(237,230,214,0.7); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
@@ -869,6 +890,34 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
     window.alert = function (msg) { if (open) q.push(msg); else show(msg); };
 })();
 </script>
+<script>
+    /* 12-22 상담창 공통: 신규·기존 / 약정 / 원하는 통신사 (선택 사항 · 고르면 접수 내용에 같이 들어가요) */
+    (function () {
+        function wrapOf(f) { var el = typeof f === 'string' ? document.getElementById(f) : f; return el ? el.querySelector('.bx-wrap') : null; }
+        function val(w, g) { var b = w.querySelector('[data-g="' + g + '"] .bx-btn[aria-pressed="true"]'); return b ? b.getAttribute('data-v') : ''; }
+        function paint(w) {
+            var st = val(w, 'st'), old = !!st && w.querySelector('[data-g="st"] .bx-btn:last-child').getAttribute('aria-pressed') === 'true';
+            var sub = w.querySelector('[data-g-wrap="ct"]'); sub.hidden = !old;
+            if (!old) sub.querySelectorAll('.bx-btn').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+            w.querySelectorAll('[data-g]').forEach(function (g) { var v = val(w, g.getAttribute('data-g')), p = g.previousElementSibling; if (p && p.classList.contains('bx-q')) p.querySelector('.bx-pick').textContent = v ? '선택: ' + v : '눌러 주세요'; });
+        }
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('.bx-btn') : null; if (!b) return;
+            var g = b.parentNode, on = b.getAttribute('aria-pressed') === 'true';
+            g.querySelectorAll('.bx-btn').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+            if (!on) b.setAttribute('aria-pressed', 'true');
+            paint(b.closest('.bx-wrap'));
+        });
+        window.sgBx = {
+            text: function (f) {   // 접수 메일에 들어갈 줄
+                var w = wrapOf(f); if (!w) return '';
+                var biz = w.getAttribute('data-bx') === 'biz', st = val(w, 'st'), ct = val(w, 'ct'), tel = val(w, 'tel');
+                return '\n' + (biz ? '사업장 상태: ' : '설치 상태: ') + (st || '미선택') + (st && ct ? ' (' + ct + ')' : '') + '\n원하는 통신사: ' + (tel || '미선택');
+            },
+            reset: function (f) { var w = wrapOf(f); if (!w) return; w.querySelectorAll('.bx-btn').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); paint(w); }
+        };
+    })();
+    </script>
 <script src="sg-dark.js?v=1126" defer></script>   <!-- 삼성 인터넷 다크 모드에서도 원래 색 그대로 (2026-11-26) -->
 </head>
 <body>
@@ -1217,6 +1266,7 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
             </div>
 
             <form class="lh-form" id="lh-store-form" novalidate>
+                <div class="bx-wrap" data-bx="biz"><div class="bx-q"><b>사업장 상태</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-2" role="group" aria-label="사업장 상태" data-g="st"><button type="button" class="bx-btn" data-v="신규 사업장" aria-pressed="false">신규 사업장<small>처음 설치해요</small></button><button type="button" class="bx-btn" data-v="기존 사업장" aria-pressed="false">기존 사업장<small>지금 인터넷 쓰고 있어요</small></button></div><div class="bx-sub" data-g-wrap="ct" hidden><div class="bx-q"><b>지금 약정</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-3" role="group" aria-label="지금 약정" data-g="ct"><button type="button" class="bx-btn" data-v="약정 만료됨" aria-pressed="false">만료됐어요</button><button type="button" class="bx-btn" data-v="약정 남아 있음" aria-pressed="false">남아 있어요</button><button type="button" class="bx-btn" data-v="약정 잘 모름" aria-pressed="false">잘 몰라요</button></div><p class="bx-tip">남은 약정도 상담 때 같이 확인해 드려요.</p></div><div class="bx-q bx-q2"><b>원하는 통신사</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-4" role="group" aria-label="원하는 통신사" data-g="tel"><button type="button" class="bx-btn" data-v="KT" aria-pressed="false">KT</button><button type="button" class="bx-btn" data-v="SK브로드밴드" aria-pressed="false">SK브로드밴드</button><button type="button" class="bx-btn" data-v="LG U+" aria-pressed="false">LG U+</button><button type="button" class="bx-btn" data-v="상관없음 (추천 희망)" aria-pressed="false">상관없음<small>추천해 주세요</small></button></div></div>
                 <div class="lh-row2">
                     <label class="lh-field"><span>사업자명 또는 대표자명</span><input id="lh-s-name" type="text" autocomplete="organization" maxlength="40" placeholder="상호 또는 대표자 성함을 입력해 주세요"></label>
                     <label class="lh-field"><span>휴대폰 번호</span><input id="lh-s-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000"></label>
@@ -1269,6 +1319,7 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
             </div>
 
             <form class="lh-form" id="lh-office-form" novalidate>
+                <div class="bx-wrap" data-bx="biz"><div class="bx-q"><b>사업장 상태</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-2" role="group" aria-label="사업장 상태" data-g="st"><button type="button" class="bx-btn" data-v="신규 사업장" aria-pressed="false">신규 사업장<small>처음 설치해요</small></button><button type="button" class="bx-btn" data-v="기존 사업장" aria-pressed="false">기존 사업장<small>지금 인터넷 쓰고 있어요</small></button></div><div class="bx-sub" data-g-wrap="ct" hidden><div class="bx-q"><b>지금 약정</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-3" role="group" aria-label="지금 약정" data-g="ct"><button type="button" class="bx-btn" data-v="약정 만료됨" aria-pressed="false">만료됐어요</button><button type="button" class="bx-btn" data-v="약정 남아 있음" aria-pressed="false">남아 있어요</button><button type="button" class="bx-btn" data-v="약정 잘 모름" aria-pressed="false">잘 몰라요</button></div><p class="bx-tip">남은 약정도 상담 때 같이 확인해 드려요.</p></div><div class="bx-q bx-q2"><b>원하는 통신사</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-4" role="group" aria-label="원하는 통신사" data-g="tel"><button type="button" class="bx-btn" data-v="KT" aria-pressed="false">KT</button><button type="button" class="bx-btn" data-v="SK브로드밴드" aria-pressed="false">SK브로드밴드</button><button type="button" class="bx-btn" data-v="LG U+" aria-pressed="false">LG U+</button><button type="button" class="bx-btn" data-v="상관없음 (추천 희망)" aria-pressed="false">상관없음<small>추천해 주세요</small></button></div></div>
                 <label class="lh-field"><span>추가로 원하시는 서비스 <em>(선택)</em><b class="lo-memo-n" id="lh-o-memo-n">0 / 300</b></span><textarea id="lh-o-memo" maxlength="300" placeholder="예) 회의실 와이파이 추가, 대표번호 착신 전환, 복합기·NAS 연결, 로비 TV 등"></textarea></label>
                 <div class="lh-row2">
                     <label class="lh-field"><span>사업자명 또는 대표자명</span><input id="lh-o-name" type="text" autocomplete="organization" maxlength="40" placeholder="상호 또는 대표자 성함을 입력해 주세요"></label>
@@ -1334,6 +1385,7 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
                 </div>
             </div>
             <form class="lh-form" id="lh-multi-form" novalidate>
+                <div class="bx-wrap" data-bx="site"><div class="bx-q"><b>설치 상태</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-2" role="group" aria-label="설치 상태" data-g="st"><button type="button" class="bx-btn" data-v="새로 설치" aria-pressed="false">새로 설치<small>신축 · 첫 설치예요</small></button><button type="button" class="bx-btn" data-v="지금 쓰는 인터넷 있음" aria-pressed="false">지금 쓰는 인터넷 있음<small>바꾸거나 늘리고 싶어요</small></button></div><div class="bx-sub" data-g-wrap="ct" hidden><div class="bx-q"><b>지금 약정</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-3" role="group" aria-label="지금 약정" data-g="ct"><button type="button" class="bx-btn" data-v="약정 만료됨" aria-pressed="false">만료됐어요</button><button type="button" class="bx-btn" data-v="약정 남아 있음" aria-pressed="false">남아 있어요</button><button type="button" class="bx-btn" data-v="약정 잘 모름" aria-pressed="false">잘 몰라요</button></div><p class="bx-tip">남은 약정도 상담 때 같이 확인해 드려요.</p></div><div class="bx-q bx-q2"><b>원하는 통신사</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-4" role="group" aria-label="원하는 통신사" data-g="tel"><button type="button" class="bx-btn" data-v="KT" aria-pressed="false">KT</button><button type="button" class="bx-btn" data-v="SK브로드밴드" aria-pressed="false">SK브로드밴드</button><button type="button" class="bx-btn" data-v="LG U+" aria-pressed="false">LG U+</button><button type="button" class="bx-btn" data-v="상관없음 (추천 희망)" aria-pressed="false">상관없음<small>추천해 주세요</small></button></div></div>
                 <label class="lh-field"><span>추가로 원하시는 내용 <em>(선택)</em></span><textarea id="lh-m-memo" maxlength="300" placeholder="예) 공용 와이파이, 복도 CCTV, 입주 예정일 등"></textarea></label>
                 <div class="lh-row2">
                     <label class="lh-field"><span>사업자명 또는 대표자명</span><input id="lh-m-name" type="text" autocomplete="organization" maxlength="40" placeholder="상호 또는 대표자 성함을 입력해 주세요"></label>
@@ -1410,6 +1462,7 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
                 </div>
             </div>
             <form class="lh-form" id="lh-stay-form" novalidate>
+                <div class="bx-wrap" data-bx="site"><div class="bx-q"><b>설치 상태</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-2" role="group" aria-label="설치 상태" data-g="st"><button type="button" class="bx-btn" data-v="새로 설치" aria-pressed="false">새로 설치<small>신축 · 첫 설치예요</small></button><button type="button" class="bx-btn" data-v="지금 쓰는 인터넷 있음" aria-pressed="false">지금 쓰는 인터넷 있음<small>바꾸거나 늘리고 싶어요</small></button></div><div class="bx-sub" data-g-wrap="ct" hidden><div class="bx-q"><b>지금 약정</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-3" role="group" aria-label="지금 약정" data-g="ct"><button type="button" class="bx-btn" data-v="약정 만료됨" aria-pressed="false">만료됐어요</button><button type="button" class="bx-btn" data-v="약정 남아 있음" aria-pressed="false">남아 있어요</button><button type="button" class="bx-btn" data-v="약정 잘 모름" aria-pressed="false">잘 몰라요</button></div><p class="bx-tip">남은 약정도 상담 때 같이 확인해 드려요.</p></div><div class="bx-q bx-q2"><b>원하는 통신사</b><span class="bx-pick">눌러 주세요</span></div><div class="bx-row bx-4" role="group" aria-label="원하는 통신사" data-g="tel"><button type="button" class="bx-btn" data-v="KT" aria-pressed="false">KT</button><button type="button" class="bx-btn" data-v="SK브로드밴드" aria-pressed="false">SK브로드밴드</button><button type="button" class="bx-btn" data-v="LG U+" aria-pressed="false">LG U+</button><button type="button" class="bx-btn" data-v="상관없음 (추천 희망)" aria-pressed="false">상관없음<small>추천해 주세요</small></button></div></div>
                 <label class="lh-field"><span>추가로 원하시는 내용 <em>(선택)</em></span><textarea id="lh-y-memo" maxlength="300" placeholder="예) 공용 와이파이, 개통 희망일, 현재 쓰는 통신사 등"></textarea></label>
                 <div class="lh-row2">
                     <label class="lh-field"><span>사업자명 또는 대표자명</span><input id="lh-y-name" type="text" autocomplete="organization" maxlength="40" placeholder="상호 또는 대표자 성함을 입력해 주세요"></label>
@@ -2605,14 +2658,14 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
             if (!agree.checked) return bad('개인정보 수집 및 이용에 동의해 주세요.');
             var hasKiosk = p.some(function (x) { return x.indexOf('포스기') === 0; });
             var data = { type: '사장님 전용 · 자영업 맞춤 상담', name: name, phone: phone,
-                summary: '사업장: 자영업 (가게 운영)\n사업자명/대표자명: ' + name + '\n선택 항목: ' + p.map(function (x) { return x === 'CCTV' ? 'CCTV (' + cctv + ')' : x; }).join(', ') + (hasKiosk ? '\n포스기 무료 혜택 안내: 희망' : '') + '\n사업자번호: ' + (biz || '생략 (미입력)') };
+                summary: '사업장: 자영업 (가게 운영)\n사업자명/대표자명: ' + name + '\n선택 항목: ' + p.map(function (x) { return x === 'CCTV' ? 'CCTV (' + cctv + ')' : x; }).join(', ') + (hasKiosk ? '\n포스기 무료 혜택 안내: 희망' : '') + sgBx.text('lh-store-form') + '\n사업자번호: ' + (biz || '생략 (미입력)') };
             sending = true; refresh(); msg.textContent = '';
             fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(function () {
                 sending = false;
                 trackForm(name, phone);
                 close();
                 var shown = p.map(function (x) { return x === 'CCTV' ? 'CCTV (' + cctv + ')' : x; });
-                opts.forEach(function (o) { o.setAttribute('aria-pressed', 'false'); }); nameIn.value = ''; phoneIn.value = ''; bizIn.value = ''; agree.checked = false; cctv = ''; refresh();
+                opts.forEach(function (o) { o.setAttribute('aria-pressed', 'false'); }); nameIn.value = ''; phoneIn.value = ''; bizIn.value = ''; agree.checked = false; cctv = ''; sgBx.reset('lh-store-form'); refresh();
                 if (typeof showCustomAlert === 'function') showCustomAlert('VIP 맞춤 상담 접수 완료', '선택 항목: ' + shown.join(', ') + '\n사업자명/대표자명: ' + name + '\n연락처: ' + phone + '\n\n전담 디렉터가 사장님 매장 환경에 맞춘 구성을 준비해 가장 빠르게 연락드리겠습니다.' + (hasKiosk ? '\n포스기 무료 혜택도 함께 안내해 드릴게요.' : ''));
             }).catch(function () {
                 sending = false; refresh();
@@ -2738,7 +2791,7 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
             var lines = [], LBL = { '인터넷': '사용 PC', '전화': '전화', 'CCTV': 'CCTV' };
             p.forEach(function (k) { lines.push(LBL[k] + ': ' + countText(k)); });
             var data = { type: '사장님 전용 · 사무실 맞춤 상담', name: name, phone: phone,
-                summary: '사업장: 사무실 (법인·개인)\n사업자명/대표자명: ' + name + '\n선택 서비스: ' + p.join(', ') + '\n' + lines.join('\n') + (note ? '\n추가 요청: ' + note : '') + '\n사업자번호: ' + (biz || '생략 (미입력)') };
+                summary: '사업장: 사무실 (법인·개인)\n사업자명/대표자명: ' + name + '\n선택 서비스: ' + p.join(', ') + '\n' + lines.join('\n') + (note ? '\n추가 요청: ' + note : '') + sgBx.text('lh-office-form') + '\n사업자번호: ' + (biz || '생략 (미입력)') };
             sending = true; paint(); msg.textContent = '';
             fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(function () {
                 sending = false;
@@ -2746,7 +2799,7 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
                 close();
                 if (typeof showCustomAlert === 'function') showCustomAlert('VIP 맞춤 상담 접수 완료', '선택 서비스: ' + p.join(', ') + '\n' + lines.join('\n') + '\n사업자명/대표자명: ' + name + '\n연락처: ' + phone + '\n\n전담 디렉터가 사무실 환경에 맞춘 구성을 준비해 가장 빠르게 연락드리겠습니다.');
                 opts.forEach(function (o) { o.setAttribute('aria-pressed', 'false'); }); boxes.forEach(function (b) { b.reset(); });
-                nameIn.value = ''; phoneIn.value = ''; bizIn.value = ''; memo.value = ''; memoN.textContent = '0 / 300'; agree.checked = false; paint();
+                nameIn.value = ''; phoneIn.value = ''; bizIn.value = ''; memo.value = ''; memoN.textContent = '0 / 300'; agree.checked = false; sgBx.reset('lh-office-form'); paint();
             }).catch(function () {
                 sending = false; paint();
                 bad('접수가 완료되지 않았어요. 잠시 뒤 다시 시도하시거나 VIP 센터 1833-2440으로 연락해 주세요.');
@@ -2846,14 +2899,14 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
             var lines = ['인터넷 속도: ' + SPEED[speed], 'TV: ' + tvText, '총 호실 수: ' + rooms + '개 (주인세대·관리실·관리동 등 포함)'];
             var label = '사장님 전용 · ' + T.title;
             var data = { type: label, name: name, phone: phone,
-                summary: '사업장: ' + type + ' (' + T.place + ')\n사업자명/대표자명: ' + name + '\n' + lines.join('\n') + (note ? '\n추가 요청: ' + note : '') + '\n사업자번호: ' + (biz || '생략 (미입력)') };
+                summary: '사업장: ' + type + ' (' + T.place + ')\n사업자명/대표자명: ' + name + '\n' + lines.join('\n') + (note ? '\n추가 요청: ' + note : '') + sgBx.text('lh-multi-form') + '\n사업자번호: ' + (biz || '생략 (미입력)') };
             sending = true; paint(); msg.textContent = '';
             fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(function () {
                 sending = false;
                 trackForm(name, phone, label);
                 close();
                 if (typeof showCustomAlert === 'function') showCustomAlert('VIP 맞춤 상담 접수 완료', lines.join('\n') + '\n사업자명/대표자명: ' + name + '\n연락처: ' + phone + '\n\n전담 디렉터가 호실 구성에 맞춘 회선 설계를 준비해 가장 빠르게 연락드리겠습니다.');
-                speed = ''; tv = ''; tvnIn.value = ''; roomsIn.value = ''; nameIn.value = ''; phoneIn.value = ''; bizIn.value = ''; memo.value = ''; agree.checked = false; paint();
+                speed = ''; tv = ''; tvnIn.value = ''; roomsIn.value = ''; nameIn.value = ''; phoneIn.value = ''; bizIn.value = ''; memo.value = ''; agree.checked = false; sgBx.reset('lh-multi-form'); paint();
             }).catch(function () {
                 sending = false; paint();
                 bad('접수가 완료되지 않았어요. 잠시 뒤 다시 시도하시거나 VIP 센터 1833-2440으로 연락해 주세요.');
@@ -3023,14 +3076,14 @@ body { color-scheme: only light; }   /* 몸통 안 입력 칸·체크 상자·�
             if (kind === '모텔') lines.push('복도·로비 CCTV: ' + (steps.cctv ? steps.cctv + '대' : '없음'));
             var label = '사장님 전용 · ' + (kind === '그외' ? '그외(' + kn + ')' : kind) + ' 맞춤 상담';
             var data = { type: label, name: name, phone: phone,
-                summary: '사업장: 오피스텔 · 모텔 · 고시원 · 그외\n사업자명/대표자명: ' + name + '\n' + lines.join('\n') + (note ? '\n추가 요청: ' + note : '') + '\n사업자번호: ' + (biz || '생략 (미입력)') };
+                summary: '사업장: 오피스텔 · 모텔 · 고시원 · 그외\n사업자명/대표자명: ' + name + '\n' + lines.join('\n') + (note ? '\n추가 요청: ' + note : '') + sgBx.text('lh-stay-form') + '\n사업자번호: ' + (biz || '생략 (미입력)') };
             sending = true; paint(); msg.textContent = '';
             fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(function () {
                 sending = false;
                 trackForm(name, phone, label);
                 close();
                 if (typeof showCustomAlert === 'function') showCustomAlert('VIP 맞춤 상담 접수 완료', lines.join('\n') + '\n사업자명/대표자명: ' + name + '\n연락처: ' + phone + '\n\n전담 디렉터가 호실 구성에 맞춘 회선 설계를 준비해 가장 빠르게 연락드리겠습니다.');
-                reset(); nameIn.value = ''; phoneIn.value = ''; bizIn.value = ''; memo.value = ''; agree.checked = false; paint();
+                reset(); nameIn.value = ''; phoneIn.value = ''; bizIn.value = ''; memo.value = ''; agree.checked = false; sgBx.reset('lh-stay-form'); paint();
             }).catch(function () {
                 sending = false; paint();
                 bad('접수가 완료되지 않았어요. 잠시 뒤 다시 시도하시거나 VIP 센터 1833-2440으로 연락해 주세요.');
