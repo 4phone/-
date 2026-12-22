@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KaHQ/c5cVdf3kGqw+coSsXrYkRR6bDJ4sp+R0xWY4QU='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UsAOqXnSTQh8q2tSjsW753jl78UyhuLt5Hfdkcn9Qgc='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2614,7 +2614,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-21.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-22.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -6934,7 +6934,8 @@
                 var tvv = q('tvPlan').value, none = q('tvNone').checked || !tvv.trim() || mfTvNone(tvv);
                 var comb = !!((q('cNew') && q('cNew').checked) || (q('cOld') && q('cOld').checked));
                 var R = q('netPlan').value.trim() ? mfWpRow(W, q('netPlan').value, none ? '' : tvv, q('dcm30') && q('dcm30').checked ? '30' : q('dcmHome') && q('dcmHome').checked ? 'home' : '') : null;
-                var F = R ? mfWpFee(W, R.r, comb) : null;
+                var F = R ? mfWpFee(W, R.r, comb) : null, SF = F ? mfWpSafe(W, q('netPlan').value) : null;
+                if (F && SF) { F.sf = SF; if (SF.w) F.w += SF.w; }   // 12-22.1: 결제안심·안심보상 월요금
                 wpAuto('billW', F ? mfMoney(String(F.w)) : '');
                 var GD = R && R.r && R.c ? polGdOf(R.c, R.r, R.g) : null;
                 wpGuide(GD ? MF_GD_PRE + ' ' + (+GD[1] === +GD[2] || !+GD[1] ? won(+GD[2]) : (+GD[1]).toLocaleString('ko-KR') + ' ~ ' + won(+GD[2])) + ' (' + [R.c.name, R.r.n].filter(Boolean).join(' ') + ')' : '');
@@ -8278,6 +8279,10 @@
                 if (x.tv && !seen['t' + x.tv]) { seen['t' + x.tv] = 1; tv.push([x.tv]); }
             });
             if (!net.length) net = [['100M'], ['500M'], ['1G']];
+            if (W && MF_WP_SAFE[W.id]) {   // 12-22.1: U+소호 결제안심·안심보상 (인터넷 이름 뒤 괄호 → 장부·수수료 계산은 속도로 그대로 찾음)
+                var base = net.map(function (x) { return x[0]; });
+                MF_WP_SAFE[W.id].forEach(function (o) { base.forEach(function (n) { var w = o.w[mfWpSpd(n)]; if (w) net.push([n + ' (' + o.n + ')', n + ' (' + o.n + ') · 월 +' + won(w)]); }); });
+            }
             tv.push(['없음']);
             var add = [];
             tv.forEach(function (t) {
@@ -8339,6 +8344,12 @@
             r.one = r.n ? r.tvW / r.n : 0;
             return r;
         }
+        var MF_WP_SAFE = { lgsoho: [{ n: '결제안심', w: { '100M': 3300, '500M': 3300, '1G': 3300 } }, { n: '안심보상', w: { '500M': 3300, '1G': 4400 } }] };   // 12-22.1 대표님: 월요금 더하기 (안심보상 100M은 요금제 없음)
+        function mfWpSafe(W, net) {   // 인터넷 요금제 칸의 '(결제안심)'·'(안심보상)' → { n, w(원) · 없는 속도면 w 0 }
+            var L = W && MF_WP_SAFE[W.id], t = String(net || ''), out = null; if (!L) return null;
+            L.forEach(function (o) { if (t.indexOf(o.n) >= 0) out = { n: o.n, w: o.w[mfWpSpd(t)] || 0 }; });
+            return out;
+        }
         function mfWpRow(W, net, tv, dcm) {   // 고른 인터넷 + TV → 표의 줄 (속도로 맞춤 · TV 이름 같은 것 먼저)
             var rows = mfWpRows(W); if (!rows.length) return null;
             var sp = mfWpSpd(net), nk = mfWpKey(net);
@@ -8369,7 +8380,9 @@
             if (!R) return ['단가표(' + polLabel(W.P) + ')에 이 요금제 조합이 없어요. 청구금액을 직접 적어 주세요.', 'warn'];
             var nm = (R.c.name || '') + ' ' + R.r.n + ' (' + (R.g.name || '') + ')';
             var t = '📋 ' + polLabel(W.P) + ' · ' + nm + ' 월 ' + won(F.p);
+            if (F.sf) t += F.sf.w ? ' + ' + F.sf.n + ' ' + won(F.sf.w) : ' · ⚠ 이 속도는 ' + F.sf.n + ' 요금제가 없어요';   // 12-22.1
             if (F.dc) t += (F.ad ? ' + TV결합할인 되돌림 ' + won(F.ad) : '') + ' − 휴대폰 결합 ' + won(F.dc) + ' = ' + won(F.w);
+            else if (F.sf && F.sf.w) t += ' = ' + won(F.w);
             else if (comb && W.id === 'hello') t += ' · 헬로비전 결합 할인은 상담 시 확인 (표는 미결합 요금)';
             else if (comb && (W.id === 'sky' || R.c.id === 'pop')) t += ' · 결합 기준 요금이 이미 들어 있어요';
             var cls = '';
@@ -8836,9 +8849,10 @@
             scanG();
             if (!best && c.id === 'sky' && !comb && tvW) { skyHome = true; scanG(); if (best) best.home = dcm === '30% 요금할인' ? 2 : 1; }   // 11-25.4: 스카이 500M·1G 번들은 30% 할인 표에 없고 홈결합 표에만 → 홈결합 금액 (결합 확인 표시)
             if (!best) return { why: c.name + ' · ' + sp + (tvW ? ' + ' + parts : '') + ' 상품을 단가표에서 찾지 못했어요' };
-            var f = polFee(best.r), tvN = Math.max(0, (String(rec.model || '').match(/티/g) || []).length - 1), add = 0, addTxt = '';
+            var f = polFee(best.r), tvN = Math.max(0, (String(rec.model || '').match(/티/g) || []).length - 1), add = 0, addTxt = '', safeW = 0, safeTxt = '';
+            if (/안심보상/.test(plan)) [].concat(c.extra || [], c.notes || []).some(function (l) { var m = /안심보상\s*\+\s*([\d.]+)/.exec(String(l)); if (m && !/월/.test(String(l).slice(m.index, m.index + 20))) { safeW = Math.round(parseFloat(m[1]) * 10000); safeTxt = ' · 안심보상 +' + m[1] + '만 더함'; return true; } return false; });   // 12-22.1
             if (tvN && tvW) { var o = polTvOpts(c, best.r).filter(function (x) { return x.d; })[0]; if (o) { add = Math.round(o.a * 10000) * tvN; addTxt = ' + TV 추가 ' + tvN + '대(' + (o.l === 'TV 추가' ? '추가셋탑' : o.l) + ' +' + o.a + '만)'; } else addTxt = ' · TV 추가 ' + tvN + '대 수수료는 직접 확인'; }
-            return { cid: c.id, fee: f.fee + add, chk: !!(tvN && !add && tvW) || !!best.part || !!best.home, gv: best.r.g > 0 ? Math.round(best.r.g * 10000) : 0, src: c.name + ' ' + best.r.n + (best.home === 2 ? ' [확인서엔 30% 요금할인인데 이 속도 번들은 홈결합 표에만 있어요 · 할인 방식 확인]' : best.home ? ' [홈결합 표 — 30% 할인 표엔 이 속도 번들이 없어요 · 홈결합 맞는지 확인]' : c.id === 'sky' && dcm ? ' (' + dcm + ' 표)' : '') + (/\((수도권|지방권)\)/.test(best.r.n) && !feeRegion(rec) ? ' (주소가 없어 수도권 기준)' : '') + ' 합계 ' + (f.fee / 10000) + '만' + (best.part ? ' (TV 이름 앞부분으로 찾음 · 확인)' : '') + addTxt + (best.r.g > 0 ? ' (상품권 ' + best.r.g + '만)' : '') + ' · ' + polLabel(P) };
+            return { cid: c.id, fee: f.fee + add + safeW, chk: !!(tvN && !add && tvW) || !!best.part || !!best.home, gv: best.r.g > 0 ? Math.round(best.r.g * 10000) : 0, src: c.name + ' ' + best.r.n + safeTxt + (best.home === 2 ? ' [확인서엔 30% 요금할인인데 이 속도 번들은 홈결합 표에만 있어요 · 할인 방식 확인]' : best.home ? ' [홈결합 표 — 30% 할인 표엔 이 속도 번들이 없어요 · 홈결합 맞는지 확인]' : c.id === 'sky' && dcm ? ' (' + dcm + ' 표)' : '') + (/\((수도권|지방권)\)/.test(best.r.n) && !feeRegion(rec) ? ' (주소가 없어 수도권 기준)' : '') + ' 합계 ' + (f.fee / 10000) + '만' + (best.part ? ' (TV 이름 앞부분으로 찾음 · 확인)' : '') + addTxt + (best.r.g > 0 ? ' (상품권 ' + best.r.g + '만)' : '') + ' · ' + polLabel(P) };
         }
         /* 11-20.10: 선납권 · POP 지역 · 엑셀 액면단가 → 가입 장부 (역으로) · 왜 다른지 풀이해서 익히기 */
         function feePrepaidAmt(rec) {   // '(선납권 1만원)' · '선납권 5천원' · '선납 10,000원' → 원 (없으면 0)
