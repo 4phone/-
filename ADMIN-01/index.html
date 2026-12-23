@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jW/GFFNTiXpxEmkxXtdrSoEIvRoOcd5CCmSqWgIq6Uw='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I0iC5wwsTmE4uavyIBg4UeDDhz/CwSDP+QlNgk62pTc='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2155,6 +2155,22 @@
         .rl-note { font-size: 14px; color: #566b66; margin: 0 0 6px; }
         .rl-back input[type=file] { font-size: 14px; max-width: 100%; }
         @media (max-width: 820px) { .rl-wrap { grid-template-columns: minmax(0,1fr); } .rl-top p { display: none; } }
+        .pg-box { background: #F4FAF1; border: 1px solid #BFD9B3; border-radius: 8px; padding: 0; font-size: 13px; }
+        .pg-box > summary { cursor: pointer; padding: 7px 12px; font-weight: 700; list-style: none; }
+        .pg-box > summary::-webkit-details-marker { display: none; }
+        .pg-box > summary small { font-weight: 400; color: var(--hint); margin-left: 6px; }
+        .pg-tbl { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+        .pg-tbl th, .pg-tbl td { border-top: 1px solid #E3EBDD; padding: 5px 8px; text-align: left; vertical-align: middle; }
+        .pg-tbl th { background: #EAF3E5; font-size: 12px; }
+        .pg-tbl td.n, .pg-tbl th.n { text-align: right; white-space: nowrap; }
+        .pg-tbl tr.pg-g td { background: #F7FBF5; font-weight: 700; color: #3D5A2E; }
+        .pg-tbl tr.pg-i { cursor: pointer; }
+        .pg-tbl tr.pg-i:hover td { background: #FFFBE8; }
+        .pg-tbl tr.pg-i.on td { background: #FFF1B8; }
+        .pg-tbl tr.pg-i.no td { color: #8A8F80; }
+        .pg-ok { color: #1E7B34; font-weight: 700; } .pg-x { color: #B0B4A6; }
+        .pg-tbl .pg-m { color: var(--hint); font-size: 11.5px; }
+        .pg-note { padding: 6px 12px 8px; color: #4D5844; font-size: 12px; line-height: 1.5; }
         .pol-picknote { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; background: #FFF8DB; border: 1px solid #F0DC8A; border-radius: 8px; padding: 7px 12px; font-size: 13.5px; }
         .pol-tbl td.p-stage { cursor: pointer; }
         .pol-tbl td.p-stage:hover { outline: 2px dashed #C9B458; outline-offset: -3px; }
@@ -2614,7 +2630,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-23.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-23.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -3070,7 +3086,7 @@
         function lock() {   // 잠그면 암호키와 데이터를 메모리에서도 지우고 화면을 비웁니다
             warmOn = false;
             if (calcEl) { calcEl.hidden = true; calcEl.inp.value = ''; }
-            polOn = Object.create(null); polPick = null; polLast = null;
+            polOn = Object.create(null); polPick = null; polLast = null; polGoods = null;
             try { if (rl && rl.el) { if (rl.ro) rl.ro.disconnect(); if (rl.el.parentNode) rl.el.parentNode.removeChild(rl.el); } rl = null; } catch (e) { /* 무시 */ }   // 잠그면 룰렛 화면(아이디 목록)도 닫음
             authed = false; cryptoKey = null; db = null; me = ''; mforms = {}; if (taskDrag) { document.body.classList.remove('t-dragging'); window.removeEventListener('pointermove', taskDragMove, { passive: false }); window.removeEventListener('pointerup', taskDragEnd); window.removeEventListener('pointercancel', taskDragEnd); taskDrag = null; }   // 작성 중인 가입 확인서(고객 개인정보)도 지움
             uni = { mode: 'login', pending: null }; keysOffered = false; lastRemote = null; meMemo = null;
@@ -12701,7 +12717,7 @@
                         h('small', {}, ((P.data && P.data.date) ? P.data.date + ' 기준 · ' : '') + '불러온 시각 ' + (at.getMonth() + 1) + '/' + at.getDate() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + (P.by ? ' · ' + P.by : '') +
                             (P.act ? ' · ' + (function (t) { return (t.getMonth() + 1) + '/' + t.getDate() + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes()); })(new Date(P.act)) + ' 지금 단가표로 바꿈' + (P.actBy ? '(' + P.actBy + ')' : '') : ''))),
                     h('div', { class: 'ph-btns' },
-                        h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'ph-view', onclick: function () { state.pol.mob = false; state.pol.rent = false; state.pol.view = isCur ? '' : P.id; polPick = null; polLast = null; polOn = Object.create(null); polAdd = Object.create(null); closeDlg(); render(); try { window.scrollTo(0, 0); } catch (e) { /* 무시 */ } } }, isCur ? '지금 단가표 보기' : '보기'),
+                        h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'ph-view', onclick: function () { state.pol.mob = false; state.pol.rent = false; state.pol.view = isCur ? '' : P.id; polPick = null; polLast = null; polGoods = null; polOn = Object.create(null); polAdd = Object.create(null); closeDlg(); render(); try { window.scrollTo(0, 0); } catch (e) { /* 무시 */ } } }, isCur ? '지금 단가표 보기' : '보기'),
                         boss && !isCur ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', 'data-act': 'ph-set', onclick: function () { polSetCur(P); } }, '이 단가표로 바꾸기') : null));
             });
             var cal = phCal(phSt.ym, marks, phSt.day, function (k) { phSt.day = phSt.day === k ? '' : k; polHistory(); }, function (ym) { phSt.ym = ym; phSt.day = ''; polHistory(); });
@@ -12774,6 +12790,72 @@
             return null;
         }
         function polTvLine(c, r) { var t = polTvInfo(c, r); return t ? h('span', { class: 'pol-tv', title: t.ch + ' · ' + t.up + ' (각 통신사 공식 안내 2026-10 기준, 바뀔 수 있어요)' }, h('b', {}, '📺 ' + t.ch), ' ' + t.up) : null; }
+        /* 12-23.2 (대표님): 현물 사은품 — 삼성가전 통신결합 가격 정책 (공급가 VAT포함 = 우리가 내는 금액 · 소비자가는 고객 안내용)
+           통신결합 용도 외 판매·단독 판매 불가 · 기본 설치비 포함 · E/V 이용 불가 시 사다리차 비용 별도 · 정책이 바뀌면 이 목록만 고치면 돼요 */
+        var POL_GOODS_AT = '삼성가전 2026년 12월 통신결합 정책';
+        var POL_GOODS = [
+            ['UHD TV', '43인치', 'LH43BEHHLBFXKR', 480000, 489000, '스탠드 In-Box · 벽걸이 별도 79,000원'],
+            ['UHD TV', '50인치', 'LH50BEHHLBFXKR', 510000, 598300, '스탠드 In-Box · 벽걸이 별도 79,000원'],
+            ['UHD TV', '55인치', 'LH55BEHHLBFXKR', 535000, 699000, '스탠드 In-Box · 벽걸이 별도 79,000원'],
+            ['UHD TV', '75인치', 'LH75BEHHLBFXKR', 1310000, 1386000, '스탠드 In-Box · 벽걸이 별도 79,000원'],
+            ['Mini LED TV', '50인치', 'KU50MH60AFXKR', 548000, 579000, '스탠드 In-Box · 벽걸이 별도 60,000원'],
+            ['Mini LED TV', '65인치', 'KU65MH75AFXKR', 1060000, 1338840, '스탠드 In-Box · 벽걸이 별도 60,000원'],
+            ['Mini LED TV', '75인치', 'KU75MH75AFXKR', 1360000, 1630000, '스탠드 In-Box · 벽걸이 별도 60,000원'],
+            ['무빙스타일', '32인치', 'LS32DM503E-3MB', 500000, 519450, '화이트 · 바퀴로 이동(좌우 동작 X) · 전원탭 X(모니터 전원)'],
+            ['무빙스타일 Biz', '50인치', 'LH50BEHHLB-1BB', 740000, 881800, 'LH50BEFHLBFXKR + 이동형 스탠드 블랙'],
+            ['무빙스타일 Biz', '55인치', 'LH55BEHHLB-1BB', 830000, 971100, 'LH55BEHHLBFXKR + 이동형 스탠드 블랙'],
+            ['무빙스타일 Mini LED', '50인치', 'KU50MH60-1B', 810000, 0, 'KU50MH60AFXKR + 이동형 스탠드 블랙 · 일반 소비자 구매 불가 제품'],
+            ['더 무빙스타일', '27인치', 'KU27LSFM7AXXKR', 1100000, 1120000, 'The Movingstyle · 터치형 · 휴대 가능'],
+            ['노트북', 'Galaxy Book6 · CORE5 · 8GB · 256GB', 'NT740VJK-KC38G', 1210000, 1240000, ''],
+            ['노트북', 'Galaxy Book6 · CORE3 · 16GB · 256GB', 'NT740VJK-KC31G', 1440000, 1570000, ''],
+            ['노트북', 'Galaxy Book6 · CORE5 · 16GB · 256GB', 'NT740VJK-KC51G', 1550000, 1602200, ''],
+            ['매트리스', '포켓스프링 SS (1100×2000)', 'WCR 매트리스', 645000, 1500000, 'WCR-P(소프트) / WCR-L.F(하드) · E/V 이용 불가 시 사다리차 별도'],
+            ['매트리스', '포켓스프링 Q (1500×2000)', 'WCR 매트리스', 689000, 1500000, 'WCR-P(소프트) / WCR-L.F(하드) · E/V 이용 불가 시 사다리차 별도'],
+            ['매트리스', '포켓스프링 K (1600×2000)', 'WCR 매트리스', 755000, 1500000, 'WCR-P(소프트) / WCR-L.F(하드) · E/V 이용 불가 시 사다리차 별도'],
+            ['매트리스', '포켓스프링 LK (1700×2100)', 'WCR 매트리스', 821000, 1500000, 'WCR-P(소프트) / WCR-L.F(하드) · E/V 이용 불가 시 사다리차 별도'],
+            ['매트리스', '포켓스프링 CK (1950×2070)', 'WCR 매트리스', 887000, 1500000, 'WCR-P(소프트) / WCR-L.F(하드) · E/V 이용 불가 시 사다리차 별도']
+        ].map(function (a, i) { return { id: 'g' + i, g: a[0], n: a[1], m: a[2], w: a[3], cw: a[4], note: a[5] }; });
+        var polGoods = null, polGoodsOpen = false;   // { key(상품 줄), id } — 고른 현물 사은품 · 펼쳐 둔 상태
+        function polGoodsLab(x) { return x.g + ' ' + x.n; }   // 'UHD TV 43인치'
+        function polGoodsOf(pk) { if (!pk || !polGoods || polGoods.key !== pk.key) return null; return POL_GOODS.filter(function (x) { return x.id === polGoods.id; })[0] || null; }
+        function polStageVals(pk) {   // 그 줄의 1·2·3차 상담 금액 (선납권 · TV 추가 반영 — 1·2·3차 칸과 같은 계산)
+            var f = polFee(pk.r).fee - polPreW(pk.c, pk.key) + polTvW(pk.key, pk.c, pk.r);
+            return POL_KEEP.map(function (k) { return f - k; });
+        }
+        function polGoodsText(pk, withStage) {   // 상담 메모 '오퍼' 줄
+            var x = polGoodsOf(pk), on = polPick && polPick.key === pk.key, st = on && withStage ? polStageText(polPick) : '';
+            if (!x) return st;
+            var t = '현물 ' + polGoodsLab(x) + ' (' + x.m + ' · 공급가 ' + won(x.w) + ')';
+            if (on && polPick.v > 0) { var rest = Math.round(polPick.v) - x.w; t += rest >= 0 ? (rest > 0 ? ' + 남는 금액 ' + won(rest) : '') : ' · ⚠ ' + won(-rest) + ' 넘음'; }
+            return st ? st + ' → ' + t : t;
+        }
+        function polGoodsBar(pk) {   // 단가표 위 '선택' 아래: 🎁 현물 사은품 (그 줄 1·2·3차 금액으로 드릴 수 있는지)
+            if (!pk || !pk.r || !(polFee(pk.r).fee > 0)) return null;
+            var V = polStageVals(pk), pv = polPick && polPick.key === pk.key && polPick.v > 0 ? Math.round(polPick.v) : 0, cur = polGoodsOf(pk);
+            var ok1 = POL_GOODS.filter(function (x) { return x.w <= (pv || V[0]); }).length;
+            var rows = [], last = '';
+            POL_GOODS.forEach(function (x) {
+                if (x.g !== last) { last = x.g; rows.push(h('tr', { class: 'pg-g' }, h('td', { colspan: '7' }, x.g))); }
+                var can = pv ? x.w <= pv : x.w <= V[0], on = !!(cur && cur.id === x.id);
+                rows.push(h('tr', { class: 'pg-i' + (on ? ' on' : '') + (can ? '' : ' no'), 'data-act': 'pol-goods', title: x.note || '', onclick: function (e) {
+                    e.stopPropagation();
+                    polGoods = on ? null : { key: pk.key, id: x.id };
+                    render(); clMemoAuto();
+                } },
+                    h('td', {}, h('b', {}, polGoodsLab(x)), ' ', h('span', { class: 'pg-m' }, x.m), x.note ? h('div', { class: 'pg-m' }, x.note) : null),
+                    h('td', { class: 'n' }, won(x.w)),
+                    h('td', { class: 'n' }, x.cw ? (x.g === '매트리스' ? '150만원 이상' : won(x.cw)) : '-'),
+                    V.map(function (v) { return h('td', { class: 'n' }, x.w <= v ? h('span', { class: 'pg-ok', title: '남는 금액 ' + won(v - x.w) }, '✔ ' + won(v - x.w)) : h('span', { class: 'pg-x' }, '✕')); }),
+                    h('td', { class: 'n' }, on ? '✔ 고름' : pv ? (can ? '남음 ' + won(pv - x.w) : won(x.w - pv) + ' 넘음') : '')));
+            });
+            return h('details', { class: 'pg-box', open: cur || pv || polGoodsOpen ? true : null, ontoggle: function () { polGoodsOpen = this.open; }, onclick: function (e) { e.stopPropagation(); } },
+                h('summary', {}, '🎁 현물 사은품 (삼성가전)', h('small', {}, (pv ? '짚은 ' + polStageText(polPick) + ' 안에서 ' : '1차 ' + won(V[0]) + ' 안에서 ') + ok1 + '개 가능' + (cur ? ' · 고름: ' + polGoodsLab(cur) : '') + ' · 누르면 펼쳐요')),
+                h('div', { style: 'overflow-x:auto' }, h('table', { class: 'pg-tbl' },
+                    h('thead', {}, h('tr', {}, h('th', {}, '구분 · 크기 (모델)'), h('th', { class: 'n' }, '기본금액(공급가)'), h('th', { class: 'n' }, '소비자가'), h('th', { class: 'n' }, '1차 ' + won(V[0])), h('th', { class: 'n' }, '2차 ' + won(V[1])), h('th', { class: 'n' }, '3차 ' + won(V[2])), h('th', { class: 'n' }, pv ? '짚은 금액 기준' : ''))),
+                    h('tbody', {}, rows))),
+                h('div', { class: 'pg-note' }, '✔ 뒤 금액 = 그 차수 금액에서 기본금액(공급가 VAT 포함)을 빼고 남는 금액이에요. 줄을 누르면 상담 메모 오퍼에 들어가요(다시 누르면 빼기). ',
+                    POL_GOODS_AT + ' · 통신결합 용도 외 판매·단독 판매 불가 · 기본 설치비 포함 · E/V 이용 불가 시 사다리차 비용 별도 · 배송: TV 주문 후 약 1주, 그 밖의 가전 약 2주 (일요일·공휴일 배송 불가) · 제품 개봉 뒤 변심 반품 불가'));
+        }
         function polStageText(p) { return p.stage === 'g' ? '가이드 ' + won(p.v) + (p.gn ? ' (' + p.gn + ')' : '') : p.stage + '차 상담 ' + (p.v > 0 ? won(p.v) : '지원 없음'); }   // 짚어 둔 금액 글자 (1·2·3차 · 가이드)
         function polGuideCell(c, r, g, key, gmax) {   // 가이드(최대) 칸: 1·2·3차처럼 눌러서 짚어 두기
             if (gmax === null) return h('td', { class: 'p-guide', 'data-l': '가이드(최대)' }, h('span', { class: 'p-none' }, '-'));
@@ -13427,7 +13509,7 @@
         }
         function pkgTouch() {   // 패키지를 고르면: 일반 표에서 짚어 둔 줄 · 추가 상품(CCTV)은 풀고 패키지로 상담
             pkg.on = true;
-            if (polPick || polLast) { polPick = null; polLast = null; polOn = Object.create(null); polTv = { key: '', n: {} }; }
+            if (polPick || polLast) { polPick = null; polLast = null; polGoods = null; polOn = Object.create(null); polTv = { key: '', n: {} }; }
             if (polAddSig()) { polAdd = Object.create(null); clMemoAddon(); }
             render(); pkgMemo();
         }
@@ -15493,13 +15575,13 @@
             var viewBar = viewing ? h('div', { class: 'ph-viewbar', role: 'status' },
                 h('span', {}, '📅 이전 단가표를 보는 중: ', h('b', {}, polLabel(P)), ' — 지금 단가표는 ', h('b', {}, polLabel(CUR)), '이에요. (이 기기에서만 보여요)'),
                 h('div', { class: 'ph-btns' },
-                    h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'ph-back', onclick: function () { state.pol.view = ''; polPick = null; polLast = null; polOn = Object.create(null); polAdd = Object.create(null); render(); } }, '지금 단가표로 돌아가기'),
+                    h('button', { type: 'button', class: 'btn btn-sm', 'data-act': 'ph-back', onclick: function () { state.pol.view = ''; polPick = null; polLast = null; polGoods = null; polOn = Object.create(null); polAdd = Object.create(null); render(); } }, '지금 단가표로 돌아가기'),
                     boss ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: function () { polSetCur(P); } }, '이 단가표로 바꾸기') : null)) : null;
             return h('div', {}, head, viewBar, meta, viewing ? null : hpBar(D),
                 h('div', { class: 'pol-tools' }, idrStep, h('div', { class: 'pol-row1' }, cars, acts), S.car === 'pkg' ? null : h('div', { class: 'pol-search' }, q, h('div', { class: 'pol-sps' }, sps)),
                     polAddSig() ? h('div', { class: 'pol-picknote pa-note' }, '추가 상품: ', h('b', {}, ['cctv', 'ins'].filter(function (k) { return polAdd[k]; }).map(function (k) { return polAdd[k].r.n; }).join(' · ')), h('button', { type: 'button', class: 'link-btn', 'data-act': 'pol-addon-clear', onclick: function () { polAdd = Object.create(null); render(); clMemoAddon(); } }, '추가 상품 빼기')) : null,
-                    picked ? h('div', { class: 'pol-picknote' }, '선택: ', h('b', {}, picked.c.name + ' · ' + picked.r.n), polPick ? ' · ' + polStageText(polPick) : '', h('button', { type: 'button', class: 'link-btn', onclick: function () { polPick = null; polLast = null; polOn = Object.create(null); polAdd = Object.create(null); polTv = { key: '', n: {} }; render(); } }, '선택 지우기')) : null,
-                    picked ? polTvBar(picked) : null, picked ? polPreBar(picked) : null),
+                    picked ? h('div', { class: 'pol-picknote' }, '선택: ', h('b', {}, picked.c.name + ' · ' + picked.r.n), polPick ? ' · ' + polStageText(polPick) : '', h('button', { type: 'button', class: 'link-btn', onclick: function () { polPick = null; polLast = null; polGoods = null; polOn = Object.create(null); polAdd = Object.create(null); polTv = { key: '', n: {} }; render(); } }, '선택 지우기')) : null,
+                    picked ? polTvBar(picked) : null, picked ? polPreBar(picked) : null, picked ? polGoodsBar(picked) : null),
                 S.top ? polTopPanel(D) : null,
                 cards.length ? cards : h('div', { class: 'panel' }, h('div', { class: 'pol-empty' }, '조건에 맞는 요금제가 없어요. 통신사·속도·검색어를 바꿔 보세요.')),
                 D.src ? h('p', { class: 'ib-help' }, '출처: ' + D.src + ' · 결합요금은 각 통신사 공식 홈페이지의 가족결합 인터넷 할인 기준(3년 약정)이에요. SK 인터넷+TV는 표 요금이 인터넷·TV 결합할인(광랜 1,100 / 기가 5,500) 적용가라서, 휴대폰 결합 시 그 할인을 되돌린 뒤 휴대폰 결합할인을 빼요(+표시). KT는 단독 500M·1G만 휴대폰 결합 시 5,500원이 한 번 더 빠지고, TV를 함께 쓰면 5,500원까지예요.') : null);
@@ -17986,7 +18068,7 @@
             return cl.data.sheets.filter(function (s) { return s.id === id; })[0] || null;
         }
         function clPk() { return polLast || polPick; }   // 마지막으로 누른 상품 줄 (1·2·3차 금액을 눌러도 그 줄)
-        function clPkSig() { var pk = clPk(); if (!pk) return ''; var on = polPick && polPick.key === pk.key; return pk.key + '#' + (on ? polPick.stage + ':' + polPick.v : '-') + '#tv' + polTvSum(pk).n + JSON.stringify(polTv.n) + '#pre' + (polPre.key === pk.key ? polPre.a : '-'); }
+        function clPkSig() { var pk = clPk(); if (!pk) return ''; var on = polPick && polPick.key === pk.key; return pk.key + '#' + (on ? polPick.stage + ':' + polPick.v : '-') + '#tv' + polTvSum(pk).n + JSON.stringify(polTv.n) + '#pre' + (polPre.key === pk.key ? polPre.a : '-') + '#gd' + (polGoodsOf(pk) ? polGoods.id : '-'); }
         function clPkFill(t, pk) {   // 상담 내용 양식에 짚어 둔 상품 넣기: 상담 통신사 · 상담 상품 · 안내 요금 · 오퍼 · 설치비
             var c = pk.c, r = pk.r, g = pk.g, on = polPick && polPick.key === pk.key;
             t = pkgStrip(t); pkg.on = false;   // 일반 표에서 상품을 고르면 사업장 패키지 줄은 빼요
@@ -17996,7 +18078,7 @@
             t = clTplPut(t, '상담 상품', r.n + (g && g.name && /유심|모바일/.test(g.name + c.name) ? ' (' + g.name + ')' : '') + (TV.n ? ' + TV 추가 ' + TV.txt + ' (수수료 +' + TV.man + '만)' : ''));
             var PR = polPreOf(pk), TM = TV.n ? polTvMon(pk) : { w: 0, unk: 0 }, tvTx = TV.n ? ' · TV 추가 ' + TV.n + '대 ' + (TM.w ? '월 +' + won(TM.w) + ' 포함' : '') + (TM.unk ? (TM.w ? ' · ' : '') + TM.unk + '대 월요금 확인 필요' : '') : '';   // 12-03.3
             t = clTplPut(t, '안내 요금', PR ? '월 ' + won(r.p - PR.dc + TM.w) + ' (선납권 ' + won(PR.a) + ' 적용 · 원래 ' + won(r.p) + tvTx + ')' : '월 ' + won(r.p + TM.w) + ' (미결합' + tvTx + ')' + (r.dc != null ? ' · 휴대폰 결합 시 월 ' + won(polComb(r) + TM.w) : ''));
-            t = clTplPut(t, '오퍼', on ? polStageText(polPick) : '');
+            t = clTplPut(t, '오퍼', polGoodsText(pk, true));   // 12-23.2: 현물 사은품을 고르면 '2차 상담 45만원 → 현물 UHD TV 43인치 (…)'
             t = clTplPut(t, '설치비', polInstall(c, r, g, TV.n));   // 12-11.7: TV 추가 대수만큼 설치비도
             return clDcmPut(t, dcmOfPick(c, g), c.id === 'pop', polPre.key === pk.key ? polPre.a : null);
         }
@@ -18024,7 +18106,7 @@
         function clCuGiftPick(M, pk) {   // 11-19.6: 유선 단가표에서 짚어 둔 금액(1·2·3차·가이드) → 고객 사은품 현금(원) · 상품권을 직접 적었으면 현금 = 짚은 금액 − 상품권
             if (!M || !pk || !polPick || polPick.key !== pk.key || !(polPick.v > 0)) return;
             var cu = M.cu || (M.cu = {}), num = function (s) { return +String(s || '').replace(/[^\d]/g, '') || 0; }, fmt = function (n) { return n ? (+n).toLocaleString('ko-KR') : '0'; };
-            var gv = num(cu.gv), gc = Math.max(0, Math.round(polPick.v) - gv);
+            var GD = polGoodsOf(pk), gv = num(cu.gv), gc = Math.max(0, Math.round(polPick.v) - (GD ? GD.w : 0) - gv);   // 12-23.2: 현물 사은품을 고르면 그 공급가만큼 빼고 남는 현금
             cu.gc = fmt(gc); if (!cu.gv) cu.gv = '0';
             var box = M.el && M.el.querySelector('.cl-cu');
             ['gc', 'gv'].forEach(function (k) { var e = box && box.querySelector('[data-cu="' + k + '"]'); if (e && e.value !== cu[k]) { e.value = cu[k]; e.dispatchEvent(new Event('input', { bubbles: true })); e.classList.remove('cl-flash'); void e.offsetWidth; e.classList.add('cl-flash'); } });
@@ -18512,7 +18594,7 @@
             if (false && row.st === 'sale' && clIsRent(rentMemo) && confirm('렌탈 판매성공 — 상담 리스트 "' + s.name + '"에 저장했어요.\n\n렌탈 가입 확인서를 바로 열까요?\n(상담 메모의 제조사 · 렌탈사 · 상품 · 약정 · 월 렌탈료 · 사은품이 들어가요)\n\n[취소]를 누르면 신분증 요청으로 가요.')) {
                 var pcR = clColBy(s, 'ph'), digR = pcR ? digitsOnly(row.v[pcR.k] || '') : '';
                 M.open = false; clMemoBlank(M); clMemoPaint();
-                polPick = null; polLast = null; polOn = Object.create(null); polAdd = Object.create(null); rt.pk = null; polTv = { key: '', n: {} }; polPre = { key: '', a: 0 };
+                polPick = null; polLast = null; polGoods = null; polOn = Object.create(null); polAdd = Object.create(null); rt.pk = null; polTv = { key: '', n: {} }; polPre = { key: '', a: 0 };
                 rtToForm(rentMemo, /^01\d{8,9}$/.test(digR) ? digR : '');
                 return;
             }
@@ -18531,13 +18613,13 @@
                 if (fill) { U.name.value = String(cu.nm || '').trim().slice(0, 20); U.phone.value = fm; U.memo.value = clIntakeText(M, rentMemo, okPh ? dig : ''); idrVaultSave(); }
                 M.open = false; clMemoBlank(M); clMemoPaint();
                 if (fill && kdS === 'net' && (polPick || polLast)) polToIdr(); else { state.view = 'idreq'; render(); }
-                polPick = null; polLast = null; polOn = Object.create(null); polAdd = Object.create(null); rt.pk = null; polTv = { key: '', n: {} }; polPre = { key: '', a: 0 };
+                polPick = null; polLast = null; polGoods = null; polOn = Object.create(null); polAdd = Object.create(null); rt.pk = null; polTv = { key: '', n: {} }; polPre = { key: '', a: 0 };
                 setTimeout(idrSohoAsk, 150);
                 setTimeout(function () { toast('판매성공 — 상담 리스트 "' + s.name + '"에 저장하고 신분증 요청으로 왔어요. ' + (fill ? '고객 정보와 접수 메모를 채웠어요. 빨간 줄(빈 칸)만 마저 적고 링크를 보내 주세요.' : '고객 이름을 적고 링크를 보내 주세요.')); try { (U.name.value ? U.phone : U.name).focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 80);
                 return;
             }
             M.open = false; clMemoBlank(M); clMemoPaint();
-            polPick = null; polLast = null; polOn = Object.create(null); polAdd = Object.create(null); rt.pk = null; polTv = { key: '', n: {} }; polPre = { key: '', a: 0 };   // 상담 끝: 단가표 선택도 비워서 다음 고객은 새로 시작
+            polPick = null; polLast = null; polGoods = null; polOn = Object.create(null); polAdd = Object.create(null); rt.pk = null; polTv = { key: '', n: {} }; polPre = { key: '', a: 0 };   // 상담 끝: 단가표 선택도 비워서 다음 고객은 새로 시작
             state.view = 'consult'; cl.sheet = s.id; cl.st = 'all'; cl.q = ''; cl.hl = row.id;
             render();
             setTimeout(function () { var tr = document.querySelector('tr[data-row="' + row.id + '"]'); if (tr) tr.scrollIntoView({ block: 'center' }); }, 60);
