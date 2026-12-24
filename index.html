@@ -4461,16 +4461,17 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
         }
         function sourceOf() {
             var q = {}, ua = navigator.userAgent || '', host = '', out;
-            try { new URLSearchParams(location.search).forEach(function (v, k) { q[k.toLowerCase()] = String(v).slice(0, 40); }); } catch (e) { /* 무시 */ }
+            try { new URLSearchParams(location.search).forEach(function (v, k) { k = k.toLowerCase(); q[k] = String(v).slice(0, k === 'napm' ? 300 : 40); }); } catch (e) { /* 무시 */ }
             try { host = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) { host = ''; }
             if (host && host === location.hostname.toLowerCase()) host = '';   // 우리 홈페이지 안에서 이동
+            if (!host) { try { var r0 = sessionStorage.getItem('sg_ref0'); if (r0) { sessionStorage.removeItem('sg_ref0'); var h0 = new URL(r0).hostname.toLowerCase(); if (h0 !== location.hostname.toLowerCase()) host = h0; } } catch (e) { /* 무시 */ } }   // 12-24: 가전렌탈·정수기 바로가기(appliance·water)가 넘겨준 처음 들어온 곳
             var us = (q.utm_source || '').toLowerCase();
             var UTM = { naver: '네이버', naver_blog: '네이버 블로그', blog: '블로그', instagram: '인스타그램', ig: '인스타그램', facebook: '페이스북', fb: '페이스북', kakao: '카카오톡', kakaotalk: '카카오톡', daangn: '당근', karrot: '당근', youtube: '유튜브', google: '구글', band: '밴드' };
             var gad = q.gclid || q.gbraid || q.wbraid || q.gad_source || q.gad_campaignid || q.gclsrc || q.dclid || q.gad;   // 구글 광고를 누르고 들어오면 붙는 표시 (자동 태그)
             var um = (q.utm_medium || '').toLowerCase();
             if (gad) out = '구글 광고';   // 구글 광고 표시가 있으면 utm보다 먼저 (광고업체가 utm을 다르게 붙여도 구글 광고로)
             else if (/^(google|googleads|google_ads|adwords|gads|구글)$/.test(us) && /cpc|ppc|paid|ad|광고/.test(um)) out = '구글 광고';
-            else if (q.n_media || q.n_query || q.n_keyword || q.n_ad || q.n_ad_group || q.n_rank || q.n_keyword_id || q.n_campaign_type) out = '네이버 광고';   // 11-20: 네이버 검색광고(파워링크)를 누르면 붙는 표시 · 12-24: utm보다 먼저 (캠페인에 utm을 붙여도 네이버 광고로)
+            else if (q.n_media || q.n_query || q.n_keyword || q.n_ad || q.n_ad_group || q.n_rank || q.n_keyword_id || q.n_campaign_type || /(^|\|)tr=(sa|sa_[a-z]+)(\||$)/i.test(q.napm || '')) out = '네이버 광고';   // 12-24: 자동 추적URL을 안 켠 캠페인도 NaPm(tr=sa)이 붙으면 네이버 광고   // 11-20: 네이버 검색광고(파워링크)를 누르면 붙는 표시 · 12-24: utm보다 먼저 (캠페인에 utm을 붙여도 네이버 광고로)
             else if (/^(naver|네이버)$/.test(us) && /cpc|ppc|paid|ad|광고|powerlink|파워링크/.test(um)) out = '네이버 광고';   // 12-24: utm으로만 표시한 네이버 광고
             else if (us) out = '광고·링크: ' + (UTM[us] || q.utm_source);
             else if (q.dmskw || q.dmkw || q.dmcol || q.dmsk) out = '카카오 광고';   // 12-08: 카카오 검색광고(키워드광고)를 누르면 붙는 표시
