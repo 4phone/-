@@ -1629,6 +1629,10 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             .sga-ask { margin-top: 10px; }
         }
     </style>
+    <script>
+    /* 12-24: 화면이 다 뜨기 전에 메뉴·버튼을 누르면 'scrollToProv is not defined' 같은 오류가 나던 것 막기 — 진짜 함수가 뜨기 전까지만 아무 일 없이 넘어감(링크는 원래 주소로 이동) · 뜨면 진짜 함수로 바뀜 */
+    (function () { ['scrollToProv', 'sgRentalToggle', 'openGiftPopup', 'toggleMobileMenu', 'closeMobileMenu', 'sgAiAsk', 'sgCheckGo', 'sgTileGo', 'closeSelfCalcPopup', 'pc_setProvider', 'pc_setProduct', 'resetToCashMode', 'pc_openDirectFromCalc', 'nextMobileStep', 'prevMobileStep', 'm_openDirectFromCalc', 'goToMobileStep', 'closeGiftPopup', 'backToGiftList', 'closeSidebarDirectPopup', 'selectSidebarTelecom', 'selectSidebarProd', 'autoHyphenMobile', 'execDaumPostcode', 'selectSidebarGiftType', 'toggleDirectBankInput', 'autoCleanAccount', 'copySidebarAccountInfo', 'selectSidebarPayType', 'autoFormatCardValid', 'submitSidebarFullForm', 'closeMapPopup', 'searchMapAddress', 'moveToCurrentLocation', 'goToFastFormFromMap', 'closeDirectPopup', 'goToDirectStep', 'submitDirectQuick', 'togglePopPay', 'submitDirectFull', 'openMobileDirectForm', 'sgAiOpen', 'openPcDirectForm', 'closePcPhonePopup', 'closePrivacyModal', 'submitMainFastForm', 'triggerMainFastSms', 'openMapPopup', 'openPrivacyModal', 'openSelfCalcPopup', 'openPcPhonePopup'].forEach(function (n) { if (!(n in window)) { var f = function () { }; f.__sgStub = 1; window[n] = f; } }); })();
+    </script>
 </head>
 <body>
     
@@ -4466,8 +4470,9 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             var um = (q.utm_medium || '').toLowerCase();
             if (gad) out = '구글 광고';   // 구글 광고 표시가 있으면 utm보다 먼저 (광고업체가 utm을 다르게 붙여도 구글 광고로)
             else if (/^(google|googleads|google_ads|adwords|gads|구글)$/.test(us) && /cpc|ppc|paid|ad|광고/.test(um)) out = '구글 광고';
+            else if (q.n_media || q.n_query || q.n_keyword || q.n_ad || q.n_ad_group || q.n_rank || q.n_keyword_id || q.n_campaign_type) out = '네이버 광고';   // 11-20: 네이버 검색광고(파워링크)를 누르면 붙는 표시 · 12-24: utm보다 먼저 (캠페인에 utm을 붙여도 네이버 광고로)
+            else if (/^(naver|네이버)$/.test(us) && /cpc|ppc|paid|ad|광고|powerlink|파워링크/.test(um)) out = '네이버 광고';   // 12-24: utm으로만 표시한 네이버 광고
             else if (us) out = '광고·링크: ' + (UTM[us] || q.utm_source);
-            else if (q.n_media || q.n_query || q.n_keyword || q.n_ad || q.n_ad_group || q.n_rank) out = '네이버 광고';   // 11-20: 네이버 검색광고(파워링크)를 누르면 붙는 표시
             else if (q.dmskw || q.dmkw || q.dmcol || q.dmsk) out = '카카오 광고';   // 12-08: 카카오 검색광고(키워드광고)를 누르면 붙는 표시
             else if (q.srsltid) out = '구글 검색';   // 구글 검색 결과(쇼핑·업체 정보)에서 누르면 붙는 표시
             else if (host) {

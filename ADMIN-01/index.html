@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I0iC5wwsTmE4uavyIBg4UeDDhz/CwSDP+QlNgk62pTc='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Y6cHiKpVpIaU9h/Bpf+wulK1wNtXosEzYOUFRjSoLKk='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2155,6 +2155,7 @@
         .rl-note { font-size: 14px; color: #566b66; margin: 0 0 6px; }
         .rl-back input[type=file] { font-size: 14px; max-width: 100%; }
         @media (max-width: 820px) { .rl-wrap { grid-template-columns: minmax(0,1fr); } .rl-top p { display: none; } }
+        .ib-warn { background: #FDE8E6; border: 2px solid #D9483B; color: #8A1C12; border-radius: 8px; padding: 9px 12px; margin: 6px 0; font-weight: 700; font-size: 13.5px; line-height: 1.5; }
         .pg-box { background: #F4FAF1; border: 1px solid #BFD9B3; border-radius: 8px; padding: 0; font-size: 13px; }
         .pg-box > summary { cursor: pointer; padding: 7px 12px; font-weight: 700; list-style: none; }
         .pg-box > summary::-webkit-details-marker { display: none; }
@@ -2630,7 +2631,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-23.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-23.3';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -10163,6 +10164,17 @@
                 cm: Array.isArray(x.cm) ? x.cm.filter(function (c) { return c && typeof c.id === 'string' && typeof c.text === 'string'; }).map(function (c) { return { id: c.id, by: String(c.by || '').slice(0, 20), em: String(c.em || ''), text: c.text.slice(0, 500), at: Number(c.at) || 0 }; }) : [] };
         }
         function ibUnchecked() { var A = ibAutoMap(); return ib.items.filter(function (x) { return !x.chk && A[x.id] !== 'merged'; }).length; }   // 버튼 줄에 합친 착신은 빼고
+        function ibGuard(n) {   // 12-23.3 고정값 지킴이: 콜 인입 기록(최근 90일)이 갑자기 크게 줄면 경고 — 이 기기에서 본 가장 많은 수와 비교
+            var K = 'sg_ibseen', p = null, now = Date.now();
+            try { p = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { p = null; }
+            if (p && !(p.n >= 0 && p.t > 0 && now - p.t < 14 * 86400000)) p = null;   // 2주 넘게 안 본 기기는 새로 셈
+            if (p && p.n >= 20 && n < Math.max(3, Math.round(p.n * 0.3))) {
+                ib.warn = '⚠ 콜 인입 기록이 갑자기 줄었어요 (이 기기에서 본 ' + p.n + '건 → 지금 ' + n + '건). 기록이 지워진 게 아니라 서버가 다른 파일을 보고 있을 수 있어요 — 서버(1120-32 이상)는 10분 안에 자동으로 합쳐요. 10분 뒤에도 그대로면 팀장 창에 이 화면을 보내 주세요.';
+                return;   // 경고 중에는 기준 수를 낮추지 않음
+            }
+            ib.warn = '';
+            try { if (!p || n >= p.n || now - p.t > 86400000) localStorage.setItem(K, JSON.stringify({ n: Math.max(n, p && now - p.t <= 86400000 ? p.n : 0), t: now })); } catch (e) { /* 저장 공간이 없어도 목록은 그대로 */ }
+        }
         function ibLoad(force) {
             if (!authed || !db || !driveOn() || ib.busy) return;
             ib.busy = true;
@@ -10177,6 +10189,7 @@
                 ib.known = ib.known || Object.create(null);
                 items.forEach(function (x) { ib.known[x.id] = 1; });
                 ib.items = items; ib.rev = typeof res.rev === 'number' ? res.rev : -1;
+                ibGuard(items.length + ib.snd.length);   // 12-23.3: 기록 수가 갑자기 줄면 빨간 경고 (12/21 빈 파일 사고 같은 것)
                 ib.rcvOld = ibRcvNorm(res.rcv); ib.rcv = ibRcvAll(items, ib.rcvOld); ibVsLoad(); if (Array.isArray(res.phones)) ib.phones = ibPhNorm(res.phones);
                 try { ibAutoMemo(fresh); } catch (ae) { /* 상담 메모를 못 열어도 목록은 그대로 */ }
                 fresh = fresh.filter(function (x) { return x.kind !== 'rcv' || ibAutoMap()[x.id] !== 'merged'; });
@@ -11835,6 +11848,7 @@
                 h('div', { class: 'filters' }, h('label', {}, '종류', kindSel), h('label', { class: 'ib-todo' }, todo, '확인 안 한 것만'),
                     h('label', { class: 'ib-todo', title: '홈페이지에서 전화 버튼을 누르면 이 기기에서 상담 메모가 바로 열려요 (팀장 직통 번호는 그 직원 기기에서만)' }, h('input', { type: 'checkbox', 'data-fk': 'ib-automemo', checked: ibMemoOn(), onchange: function () { ibMemoSet(this.checked); toast(this.checked ? '전화 인입이 들어오면 이 기기에서 상담 메모가 바로 열려요.' : '이 기기에서는 상담 메모를 자동으로 열지 않아요.'); } }), '📞 전화 인입 시 상담 메모 자동 열기 (이 기기)'),
                     h('span', { class: 'ib-status', id: 'ib-status', role: 'status' }, ibStatusText())),
+                ib.warn ? h('div', { class: 'ib-warn', role: 'alert' }, ib.warn) : null,
                 h('div', { class: 'box-bar' }, h('span', { class: 'box-count' }, '확인 안 함 ' + n + '건 · 전체 ' + shown.length + '건 · ', h('b', { class: 'ib-real' }, '실 인입 ' + realN + '건' + (P.now && P.u !== 'day' ? ' (오늘 ' + (SEQ.day[ymd(new Date())] || 0) + '건)' : '')), (function () { var c = shown.filter(function (x) { var m = ibEff(x, AU); return m === 'nc' || m === 'nca'; }).length; return c ? ' · 비상담 ' + c + '건' : ''; })(), (function () { var c = shown.filter(function (x) { return ibEff(x, AU) === 'old'; }).length; return c ? ' · 중복 인입 ' + c + '건' : ''; })(), markN ? ' · 제외 ' + markN + '건' + (autoN ? ' (자동: 비상담·상담 없음·통화 없음·중복·PC 클릭 ' + autoN + '건)' : '') : '',
                     (function () {   // 이 기간 실 인입 경로별 (합친 착신은 버튼 줄 경로로)
                         var c = {}, n0 = 0;
