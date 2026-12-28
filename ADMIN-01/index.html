@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Y6cHiKpVpIaU9h/Bpf+wulK1wNtXosEzYOUFRjSoLKk='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8W+TPG5qKhqqwbT9aWNJV68t7OGQjsu/5WIRliKQo70='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2156,6 +2156,12 @@
         .rl-back input[type=file] { font-size: 14px; max-width: 100%; }
         @media (max-width: 820px) { .rl-wrap { grid-template-columns: minmax(0,1fr); } .rl-top p { display: none; } }
         .ib-warn { background: #FDE8E6; border: 2px solid #D9483B; color: #8A1C12; border-radius: 8px; padding: 9px 12px; margin: 6px 0; font-weight: 700; font-size: 13.5px; line-height: 1.5; }
+        .hc { padding: 10px 12px; margin: 0 0 14px; border-left: 4px solid #2F855A; } .hc.warn { border-left-color: #D69E2E; } .hc.bad { border-left-color: #D9483B; }
+        .hc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; } .hc-head b { font-size: 15px; } .hc-head small { color: #718096; }
+        .hc-sum { font-weight: 700; } .hc.ok .hc-sum { color: #276749; } .hc.warn .hc-sum { color: #B7791F; } .hc.bad .hc-sum { color: #B42318; }
+        .hc-row { display: grid; grid-template-columns: 22px 120px 1fr auto; gap: 6px; align-items: center; padding: 5px 4px; border-top: 1px solid #EDF2F7; font-size: 13.5px; line-height: 1.45; }
+        .hc-row.warn { background: #FFFAEB; } .hc-row.bad { background: #FDECEC; color: #8A1C12; } .hc-row .btn { white-space: nowrap; }
+        @media (max-width: 640px) { .hc-row { grid-template-columns: 22px 1fr auto; } .hc-row > b { grid-column: 2; grid-row: 1; } .hc-row > :last-child { grid-column: 3; grid-row: 1; } .hc-row .hc-txt { grid-column: 2 / 4; grid-row: 2; } }
         .pg-box { background: #F4FAF1; border: 1px solid #BFD9B3; border-radius: 8px; padding: 0; font-size: 13px; }
         .pg-box > summary { cursor: pointer; padding: 7px 12px; font-weight: 700; list-style: none; }
         .pg-box > summary::-webkit-details-marker { display: none; }
@@ -2631,7 +2637,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-23.3';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-28.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -3916,6 +3922,108 @@
         }
 
         /* ---------- 화면: 오늘 ---------- */
+        /* ---------- 12-24.1 🩺 오늘 점검 (대표님만 · 오늘 화면 맨 위) ----------
+           저장 · 콜 인입 · 착신 휴대폰 · 홈페이지 인입 · 광고 반복 클릭 · AI 요약 실패 · 스캔 안 한 확인서 · 단가표 날짜 · 화면 버전을 한눈에
+           읽기만 함 (서버에 쓰지 않음) · 홈페이지 인입은 3분에 한 번만 새로 받음 */
+        function hcFresh() { return { at: 0, items: null, err: '', busy: false, sw: null, swAt: 0, swErr: '', swBusy: false }; }
+        var hc = hcFresh();
+        function hcVsLoad() {
+            if (!authed || !db || !driveOn() || hc.busy || Date.now() - hc.at < 180000) return;
+            hc.busy = true; var mine = hc;
+            vsFetch('day').then(function (o) { if (mine !== hc) return; hc.busy = false; hc.err = ''; hc.at = Date.now(); hc.items = o.items; if (state.view === 'today') render(); },
+                function (e) { if (mine !== hc) return; hc.busy = false; hc.err = driveErrText(e); hc.at = Date.now(); if (state.view === 'today') render(); });
+        }
+        function hcSwLoad() {   // 12-28.1 🌐 서버(1120-34)가 15분마다 홈페이지를 직접 열어 본 결과 · 5분에 한 번만 받음
+            if (!authed || !db || !driveOn() || hc.swBusy || Date.now() - hc.swAt < 300000) return;
+            hc.swBusy = true; var mine = hc;
+            ibCall('siteSt', {}).then(function (r) { if (mine !== hc) return; hc.swBusy = false; hc.swErr = ''; hc.swAt = Date.now(); hc.sw = r || {}; if (state.view === 'today') render(); },
+                function (e) { if (mine !== hc) return; hc.swBusy = false; hc.swErr = driveErrText(e) || '확인 실패'; hc.swAt = Date.now(); if (state.view === 'today') render(); });
+        }
+        function hcSwRow(add) {
+            var S = hc.sw, L = S && S.last, ago = L && L.t ? Math.round((Date.now() - L.t) / 60000) : 0;
+            var HOW = { dns: '주소록(DNS) 문제', ssl: '보안 인증서 문제', http: '서버 오류', content: '다른 화면이 나옴', timeout: '응답 늦음', net: '연결 안 됨' };
+            if (!S) { add(hc.swErr ? 'warn' : 'ok', '🌐', '홈페이지 접속', hc.swErr ? '자동 감시 결과를 못 받았어요 — 서버(Apps Script)를 1120-34 이상으로 배포했는지 확인해 주세요. 배포했다면 5분 뒤 다시 확인해요.' : '자동 감시 결과를 받는 중이에요.'); return; }
+            if (!L || !S.trig) { add('warn', '🌐', '홈페이지 접속', '자동 감시가 아직 꺼져 있어요 — Apps Script 편집기에서 siteWatchSetup을 한 번 실행해 주세요.'); return; }
+            if (!L.ok) {
+                var bad = (L.list || []).filter(function (x) { return !x.ok; });
+                add('bad', '🌐', '홈페이지 접속', '⛔ ' + bad.map(function (x) { return x.n + '(' + (HOW[x.why] || '안 열림') + ')'; }).join(' · ') + (L.since ? ' — ' + ibHms(L.since) + '부터' : '') + '. ' + String(L.guess || '').split('\n')[0] + ' 대표님 메일에 할 일을 자세히 보냈어요.');
+                return;
+            }
+            if (ago > 45) { add('warn', '🌐', '홈페이지 접속', '자동 감시가 ' + ago + '분째 안 돌았어요 (마지막 ' + ibHms(L.t) + ' 정상). Apps Script에서 siteWatchSetup을 다시 실행해 주세요.'); return; }
+            add('ok', '🌐', '홈페이지 접속', ibHms(L.t) + ' 확인 · 홈페이지·사거리온 모두 열려요 (서버가 15분마다 직접 열어 봄 · 안 열리면 대표님 메일)');
+        }
+        function hcChecks() {   // [{ lv: ok|warn|bad, ic, name, txt, go: 화면 이름 | fn }]
+            var out = [], now = new Date(), hm = now.getHours() * 60 + now.getMinutes(), work = hm >= 600 && hm <= 1170, noon = work && hm >= 720;
+            var t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            function add(lv, ic, name, txt, go, bt) { out.push({ lv: lv, ic: ic, name: name, txt: txt, go: go || '', bt: bt || '' }); }
+            var st = driveState;
+            if (st.status === 'keyerror' || st.status === 'error') add('bad', '💾', '저장', '드라이브 연결 문제: ' + (st.msg || '') + ' 입력한 내용은 이 기기에 보관되고, 연결되면 자동으로 합쳐져요.', syncManual, '다시 시도');
+            else add('ok', '💾', '저장', syncPending() ? '고친 내용을 드라이브에 올리는 중이에요.' : st.at ? fmtClock(st.at) + '에 드라이브와 맞췄어요.' : '동기화하는 중이에요.');
+            if (ib.err) add('bad', '📞', '콜 인입', '기록을 못 불러왔어요: ' + ib.err, 'calls');
+            else if (ib.warn) add('bad', '📞', '콜 인입', ib.warn, 'calls');
+            else if (!ib.at) add('ok', '📞', '콜 인입', '불러오는 중이에요.');
+            else if (Date.now() - ib.at > 10 * 60000) add('warn', '📞', '콜 인입', ibHms(ib.at) + ' 뒤로 새 기록을 못 받았어요. 이 기기의 인터넷 연결을 확인해 주세요.', 'calls');
+            else {
+                var mk = Math.floor(Date.now() / 30000), C = hc.ibc && hc.ibc.it === ib.items && hc.ibc.old === ib.rcvOld && hc.ibc.mk === mk ? hc.ibc : null;   // 무거운 계산은 30초 동안 다시 쓰기 (기록이 바뀌면 바로 새로)
+                if (!C) {
+                    var SEQ = ibSeq(ib.items, ib.rcvOld || []), lo = Object.create(null);
+                    ibRcvAll(ib.items, ib.rcvOld || []).forEach(function (r) { if (!lo[r.ph] || r.t > lo[r.ph]) lo[r.ph] = r.t; });
+                    C = hc.ibc = { it: ib.items, old: ib.rcvOld, mk: mk, nT: ib.items.filter(function (x) { return x && x.t >= t0 && x.t < t0 + 86400000 && !ibEff(x, SEQ.auto); }).length, lastOf: lo };
+                }
+                var nT = C.nT, un = ibUnchecked();
+                add(un ? 'warn' : 'ok', '📞', '콜 인입', '오늘 실 인입 ' + nT + '건' + (un ? ' · 확인 안 한 콜 ' + un + '건 (지난 날짜 포함)' : ' · 모두 확인했어요'), 'calls');
+                if (ib.phones.length) {
+                    var lastOf = C.lastOf;
+                    var badPh = ib.phones.filter(function (p) { var t = lastOf[p.ph] || 0; return work && (t < t0 ? noon : Date.now() - t > 3 * 3600000); });
+                    add(badPh.length ? 'warn' : 'ok', '📶', '착신 휴대폰', badPh.length
+                        ? badPh.map(function (p) { return p.ph + (p.st ? '(' + p.st + ')' : '') + ' 마지막 신호 ' + (lastOf[p.ph] ? ibHms(lastOf[p.ph]) : '없음'); }).join(' · ') + ' — 전화가 없었을 수도 있지만, 그 휴대폰의 MacroDroid가 켜져 있는지 한 번 봐 주세요.'
+                        : ib.phones.length + '대 모두 신호가 오고 있어요.', 'calls');
+                }
+            }
+            hcSwRow(add);
+            var V = vs.pv === 'day' && vs.items && vs.at > hc.at ? vs.items : hc.items;
+            if (!V) add(hc.err ? 'warn' : 'ok', '🏠', '홈페이지 인입', hc.err ? '기록을 못 불러왔어요: ' + hc.err + ' (3분 뒤 다시 확인해요)' : '불러오는 중이에요.', 'calls');
+            else {
+                var last = 0; V.forEach(function (x) { if (x.t > last) last = x.t; });
+                var cnt = function (f) { return V.filter(f).length; };
+                var nA = cnt(function (x) { return x.src === '네이버 광고'; }), gA = cnt(function (x) { return x.src === '구글 광고'; }), nS = cnt(function (x) { return !vsAd(x) && /네이버/.test(x.src); });
+                add(!V.length && noon ? 'warn' : 'ok', '🏠', '홈페이지 인입', V.length
+                    ? '오늘 ' + V.length + '건 · 마지막 ' + actHm(last) + ' · 네이버 광고 ' + nA + ' · 구글 광고 ' + gA + ' · 네이버 검색(광고 아님) ' + nS
+                    : '오늘 아직 0건이에요' + (noon ? ' — 휴대폰으로 홈페이지가 열리는지 한 번 확인해 주세요.' : '.'), 'calls');
+                var gapH = last ? (Date.now() - last) / 3600000 : 0;
+                if (V.length && work && hm >= 780 && gapH >= 3) add('warn', '🕒', '홈페이지 방문 뜸함', '마지막 방문이 ' + Math.floor(gapH) + '시간 전(' + actHm(last) + ')이에요. 평소보다 뜸하면 휴대폰으로 홈페이지가 열리는지, 광고가 켜져 있는지 봐 주세요.', 'calls');
+                var sus = vsAdSus(V);
+                if (sus.length) add('warn', '📣', '광고 반복 클릭', '같은 기기·IP에서 광고를 ' + VS_AD_MIN + '번 이상 누른 곳이 ' + sus.length + '곳 있어요. 콜 인입 → 홈페이지 인입의 광고 칸에서 확인해 주세요.', 'calls');
+            }
+            if (!ai.off && ai.items.length) {
+                var tdy = ymd(now), aiBad = ai.items.filter(function (x) { return x.st === 'fail' && ymd(new Date(x.at || 0)) === tdy; }).length;
+                if (aiBad) add('warn', '🤖', 'AI 통화 요약', '오늘 실패 ' + aiBad + '건 — 콜 인입 화면 위 [실패 이유 보기]에서 확인해 주세요.', 'calls');
+            }
+            var scw = regScwList().length;
+            if (scw) add('warn', '📄', '확인서 스캔', '서명 받은 종이를 아직 스캔하지 않은 확인서 ' + scw + '건이 있어요.', 'forms');
+            var P = polCur();
+            if (!P) add('warn', '💰', '단가표', '불러온 유선 단가표가 없어요.', 'policy');
+            else {
+                var W = polWhen(P), age = Math.floor((t0 - new Date(new Date(W.t).getFullYear(), new Date(W.t).getMonth(), new Date(W.t).getDate()).getTime()) / 86400000);
+                add(age > 7 ? 'warn' : 'ok', '💰', '단가표', W.m + '월 ' + W.d + '일' + (W.hm ? ' ' + W.hm : '') + ' 단가표를 쓰고 있어요' + (age > 7 ? ' — ' + age + '일 지났어요. 새 단가표가 왔는지 확인해 주세요.' : '.'), 'policy');
+            }
+            add(newVer ? 'warn' : 'ok', '🔄', '화면 버전', newVer ? '새 화면(' + newVer + ')이 올라왔어요. 위쪽 [지금 새로고침]을 눌러 주세요.' : '최신 화면이에요 (' + APP_VERSION + ').');
+            var rk = { bad: 0, warn: 1, ok: 2 };
+            return out.map(function (o, i) { o.i = i; return o; }).sort(function (a, b) { return rk[a.lv] - rk[b.lv] || a.i - b.i; });
+        }
+        function hcPanel() {
+            if (!isBoss() || !db || !driveOn()) return null;   // 이 기기 전용 저장이면 위쪽 안내(driveBanner)로 충분
+            if (!ib.timer) setTimeout(ibStart, 0);
+            hcVsLoad(); hcSwLoad();
+            var L; try { L = hcChecks(); } catch (e) { return h('section', { class: 'panel hc warn', 'data-fk': 'hc' }, h('div', { class: 'hc-head' }, h('b', {}, '🩺 오늘 점검'), h('span', { class: 'hc-sum' }, '점검표를 만들지 못했어요. 다른 화면은 그대로 써도 돼요.'))); }
+            var nb = L.filter(function (o) { return o.lv === 'bad'; }).length, nw = L.filter(function (o) { return o.lv === 'warn'; }).length, lv = nb ? 'bad' : nw ? 'warn' : 'ok';
+            return h('section', { class: 'panel hc ' + lv, 'data-fk': 'hc', 'aria-label': '오늘 점검' },
+                h('div', { class: 'hc-head' }, h('b', {}, '🩺 오늘 점검'), h('span', { class: 'hc-sum', role: 'status' }, nb ? '⛔ 바로 확인할 것 ' + nb + '개' + (nw ? ' · ⚠️ 살펴볼 것 ' + nw + '개' : '') : nw ? '⚠️ 살펴볼 것 ' + nw + '개' : '✅ 모두 정상이에요'), h('small', {}, '대표님만 보여요 · 화면을 열 때마다 새로 확인해요')),
+                L.map(function (o) {
+                    var bt = o.go ? h('button', { type: 'button', class: 'btn btn-sm', 'data-hc-go': typeof o.go === 'string' ? o.go : 'fn', onclick: function () { if (typeof o.go === 'function') { o.go(); return; } state.view = o.go; if (o.go === 'forms') state.form = ''; render(); window.scrollTo(0, 0); } }, o.bt || '보기') : h('span');
+                    return h('div', { class: 'hc-row ' + o.lv, 'data-hc': o.name }, h('span', { 'aria-hidden': 'true' }, o.lv === 'bad' ? '⛔' : o.lv === 'warn' ? '⚠️' : '✅'), h('b', {}, o.ic + ' ' + o.name), h('span', { class: 'hc-txt' }, o.txt), bt);
+                }));
+        }
         function renderToday() {
             var now = new Date(), today = ymd(now);
             var evs = db.events.filter(function (e) { return e.date === today && !bossOnly(e.staffId); }).sort(byTime);
@@ -3975,6 +4083,7 @@
                         h('button', { type: 'button', class: 'btn btn-primary', onclick: function () { editEvent(null, today); } }, '일정 추가'),
                         h('button', { type: 'button', class: 'btn', onclick: function () { editTask(null); } }, '업무 추가'),
                         h('button', { type: 'button', class: 'btn', onclick: function () { editNotice(null); } }, '공지 쓰기'))),
+                hcPanel(),   // 12-24.1 🩺 오늘 점검 (대표님만)
                 h('div', { class: 'board' },
                     h('div', {}, h('div', { class: 'section-head' }, h('h2', {}, '오늘 일정'), h('button', { type: 'button', class: 'link-btn', onclick: function () { state.view = 'calendar'; render(); } }, '캘린더 보기')), evBox),
                     h('div', {}, h('div', { class: 'section-head' }, h('h2', {}, '최근 공지'), h('button', { type: 'button', class: 'link-btn', onclick: function () { state.view = 'notices'; render(); } }, '공지사항 전체')), noticeBox)),
@@ -10125,7 +10234,7 @@
         var IB_POLL_MS = 20000;
         function ibFresh() { return { items: [], rev: -1, at: 0, err: '', known: null, busy: false, timer: null, tick: 0, open: Object.create(null), draft: Object.create(null), kind: 'all', todo: false, pend: false, saving: Object.create(null), sel: Object.create(null), deleting: false, rcv: [], phones: [], ciKey: null, ciBusy: false, ciName: '', ciOpen: false, rcvOld: [], snd: [], tab: 'in' }; }
         var ib = ibFresh();
-        function ibStop() { if (ib.timer) clearInterval(ib.timer); if (ib.clT) clearInterval(ib.clT); ai.items = []; ai.rev = -1; ai.tickV = null; ai.doing = Object.create(null); ai.busy = false; ai.up = 0; ai.upIds = Object.create(null); ib = ibFresh(); vs = vsFresh(); idrFresh(); hp = hpFresh(); clStop(); glStop(); mp.data = null; mp.rev = -1; mp.q = ''; hdStop(); }   // 잠그면 콜 인입·홈페이지 인입 기록도 지움
+        function ibStop() { if (ib.timer) clearInterval(ib.timer); if (ib.clT) clearInterval(ib.clT); ai.items = []; ai.rev = -1; ai.tickV = null; ai.doing = Object.create(null); ai.busy = false; ai.up = 0; ai.upIds = Object.create(null); ib = ibFresh(); vs = vsFresh(); hc = hcFresh(); idrFresh(); hp = hpFresh(); clStop(); glStop(); mp.data = null; mp.rev = -1; mp.q = ''; hdStop(); }   // 잠그면 콜 인입·홈페이지 인입 기록도 지움
         function ibStart() {   // 로그인하면 시작 (공유 저장소를 쓰는 기기만)
             if (ib.timer || !driveOn()) return;
             ib.timer = setInterval(function () {
