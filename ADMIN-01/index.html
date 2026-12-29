@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8W+TPG5qKhqqwbT9aWNJV68t7OGQjsu/5WIRliKQo70='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8+3tG+4msuWJLzl6x1ytTBkH08s0FCFTpwPtqObfm84='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2637,7 +2637,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-28.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-28.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -11465,10 +11465,12 @@
             });
             ib.clIx = ix; ib.clIxKey = key; return ix;
         }
-        function ibClMatch(x) {   // 착신 번호가 상담 리스트에 있으면 → 가장 최근 상담 줄
+        function ibClMatch(x, loose) {   // 착신 번호가 상담 리스트에 있으면 → 가장 최근 상담 줄
+            // 12-28.2 대표님 지시: 전체 번호가 똑같을 때만 같은 고객 (끝 4자리만 같은 다른 사람 — 예: 작년 12월 상담 — 을 보여 주지 않음)
+            //   loose: 자동 미인입 판정에서만, 7일 지나 전체 번호가 지워지고 끝 4자리만 남은 예전 기록을 예전과 똑같이 셈 (지난 집계가 바뀌지 않게) · 화면에는 안 보여 줌
             var ix = ibClIdx(); if (!ix) return null;
-            var d = digitsOnly(x.phone || ''), l = d ? ix[d] : null;
-            if (!l && x.n4) { var ks = Object.keys(ix).filter(function (k) { return k.slice(-4) === x.n4; }); if (ks.length === 1) l = ix[ks[0]]; }   // 7일 지나 끝 4자리만 남은 기록: 하나만 맞을 때
+            var d = digitsOnly(x.phone || ''), l = d.length >= 9 ? ix[d] : null;
+            if (!l && loose && d.length < 9 && x.n4) { var ks = Object.keys(ix).filter(function (k) { return k.slice(-4) === x.n4; }); if (ks.length === 1) l = ix[ks[0]]; }   // 7일 지나 끝 4자리만 남은 기록: 하나만 맞을 때
             if (!l || !l.length) return null;
             return l.slice().sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; })[0];
         }
@@ -11505,7 +11507,7 @@
             Object.keys(used).forEach(function (rid) { a[rid] = 'merged'; });
             if (cl.data) ps.forEach(function (x) {   // 착신: 상담 리스트에 번호가 있으면 실 인입 · 30분 지나도 없으면 자동 미인입
                 if (x.kind !== 'rcv' || used[x.id] || ibMark(x)) return;
-                var why = ibMemoWhy(x), cm = ibClMatch(x);
+                var why = ibMemoWhy(x), cm = ibClMatch(x, true);
                 if (x.ai && (x.ai.k === 'other' || x.ai.c === 'other' || x.ai.c === 'cust') && !cm) { a[x.id] = 'nca'; return; }   // AI가 들어 보니 상담이 아닌 통화(거래처·지인 등) · 기고객 응대 → 비상담(자동)
                 if (why && why !== '번호 안 옴') { if (!(cm && cm.day && cm.day >= ymd(new Date(x.t)))) a[x.id] = 'nca'; }   // 유선·대표번호 · 저장된 연락처 · 가입 고객 → 바로 비상담(자동) · 이 날 이후 상담 리스트에 적으면 실 인입
                 else if (!cm && now - x.t > IB_CL_WAIT) a[x.id] = 'nomatch';
