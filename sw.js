@@ -1,11 +1,11 @@
-/* 사거리인터넷 앱(홈 화면 설치)용 서비스 워커 — 2026-11-26
+/* 사거리인터넷 앱(홈 화면 설치)용 서비스 워커 — 2026-11-26 · 12-29 고침: 주소 끝에 / 없는 /ADMIN-01 도 건드리지 않음, 끊겼을 때 다른 주소에 홈페이지를 대신 보여 주지 않음
    · 화면(html)은 항상 인터넷에서 새로 받음 → GitHub에 Push하면 앱도 바로 새 내용 (자동 업데이트)
    · 인터넷이 끊겼을 때만 마지막으로 본 화면을 보여줌
    · 사진·아이콘은 기기에 보관해 빠르게 (뒤에서 새로 받아 갱신)
    · 사거리온(ADMIN-01)·신분증(id.html)·전화 링크(call.html)·요금표·접수 등 다른 주소는 전혀 건드리지 않음
    · 손님 정보는 보관하지 않음 (보내는 요청 POST 는 손대지 않음) */
-var VER = 'sg-app-v1';
-var SKIP = /\/ADMIN-01\/|\/id\.html|\/call\.html/i;
+var VER = 'sg-app-v2';
+var SKIP = /\/ADMIN-01(\/|$)|\/id\.html|\/call\.html/i;   // 12-29: '/ADMIN-01'(끝 / 없음)도 사거리온
 var STATIC = /\.(png|jpe?g|gif|svg|webp|ico|webmanifest)$/i;
 var PAGES = ['./', 'index.html', 'rental.html', 'boss.html', 'privacy.html', 'water.html', 'appliance.html'];
 
@@ -42,7 +42,9 @@ self.addEventListener('fetch', function (e) {
             }
             return res;
         }).catch(function () {
-            return caches.match(url.pathname).then(function (m) { return m || caches.match('./') ; }).then(function (m) { return m || offlinePage(); });
+            var page = url.pathname.split('/').pop() || './';   // 12-29: 홈페이지 화면(PAGES)만 보관본 · 다른 주소는 홈페이지로 바꿔 보여 주지 않고 '연결 끊김' 안내
+            if (PAGES.indexOf(page) < 0) return offlinePage();
+            return caches.match(url.pathname).then(function (m) { return m || (page === './' || page === 'index.html' ? caches.match('./') : null); }).then(function (m) { return m || offlinePage(); });
         }));
         return;
     }
