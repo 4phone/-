@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3KvBOfIkuHlC2xhY2V9zjLHucADJvtYYTXRYCf6QGaQ='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gT97mtaMHz3DEGjA/NNYLL3umbFsM68VKhODvhkqOnM='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2643,7 +2643,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-30.3';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-30.4';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -7691,6 +7691,8 @@
                 if (r[0].charAt(0) === '@') { var any = r[2].some(function (n) { var x = q(n); return x && x.checked; }); if (!any) out.push({ t: r[1], el: q(r[2][0]), els: r[2].map(q) }); return; }
                 var el = q(r[0]); if (el && !String(el.value || '').trim()) out.push({ t: r[1], el: el });
             });
+            var phE = q('phone'), phV = phE ? String(phE.value || '').trim() : '';   // 12-30.4: 번호가 아닌 글자(예: 'U+')가 들어가면 구글 연락처가 저장 안 됨 → 저장 전에 고치게
+            if (phV && !/^0\d{8,10}$/.test(digitsOnly(phV))) out.push({ t: '휴대폰 번호 (번호가 아니에요: "' + phV.slice(0, 12) + '")', el: phE });
             return out;
         }
         /* ---------- 서명 직접 받기(종이) → 📷 스캔: 인쇄하면 [드라이브/연락처 저장]을 잠그고, 서명 받은 종이를 스캔해서 넣으면 그 스캔본으로 저장 ----------
@@ -13797,7 +13799,12 @@
             var put = function (L, kv) { var esc = kv[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp('^(\\s*' + esc + '\\s*:).*$'), hit = false; L = L.map(function (l) { if (!hit && re.test(l)) { hit = true; return l.replace(re, '$1') + ' ' + kv[1]; } return l; }); return { L: L, hit: hit }; };
             var miss = false;
             vals.forEach(function (kv) { var o = put(lines, kv); lines = o.L; if (!o.hit) miss = true; });
-            if (miss) { lines = INTAKE_TPL.split('\n'); vals.forEach(function (kv) { lines = put(lines, kv).L; }); }
+            if (miss) {   // 12-30.4: 사업장 패키지도 빠진 줄만 접수 정보 아래에 (고객 정보는 그대로)
+                var hi2 = -1; lines.forEach(function (l, i) { if (hi2 < 0 && /^\s*●\s*접수\s*정보/.test(l)) hi2 = i; });
+                if (hi2 < 0) { lines.push('', '● 접수정보 ●'); hi2 = lines.length - 1; }
+                var ins2 = []; vals.forEach(function (kv) { if (!put(lines, kv).hit) ins2.push(kv[0] + ' : ' + kv[1]); });
+                lines.splice.apply(lines, [hi2 + 1, 0].concat(ins2));
+            }
             lines = lines.filter(function (l) { return !PKG_IDR_KEYS.some(function (k) { return new RegExp('^\\s*' + k.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\s*:').test(l); }) && !/^\s*요금할인 방식\s*:/.test(l); });
             var add = [];
             var ccs = []; if (N && N.x.cc) ccs.push(N.x.cc + ' (' + (POL_TELCO[N.x.c.id] || N.x.c.name) + ' 인터넷 번들)'); if (T.C) ccs.push(T.C.x.c.name.replace(/\s*CCTV\s*$/i, '') + ' CCTV ' + T.C.x.r.n.replace(/^CCTV\s*/, '') + ' · ' + pkgWonTxt(T.items.filter(function (it) { return it.k === 'cctv'; })[0]) + (T.C.d ? ' (고객 할인 적용)' : ''));
@@ -13836,9 +13843,12 @@
                 lines = lines.map(function (l) { if (!hit && re.test(l)) { hit = true; return l.replace(re, '$1') + ' ' + kv[1]; } return l; });
                 if (!hit) miss = true;
             });
-            if (miss) {   // 양식이 지워졌으면 빈 양식에 다시 넣음 (고객 정보 칸은 그대로 두려면 양식을 유지해 주세요)
-                lines = INTAKE_TPL.split('\n');
-                vals.forEach(function (kv) { var esc = kv[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp('^(\\s*' + esc + '\\s*:).*$'); lines = lines.map(function (l) { return re.test(l) ? l.replace(re, '$1') + ' ' + kv[1] : l; }); });
+            if (miss) {   // 12-30.4: 빠진 줄만 '● 접수정보' 아래에 더함 (예전엔 메모 전체를 빈 양식으로 바꿔 고객 정보·납부 정보가 지워졌음)
+                var hi = -1; lines.forEach(function (l, i) { if (hi < 0 && /^\s*●\s*접수\s*정보/.test(l)) hi = i; });
+                if (hi < 0) { lines.push('', '● 접수정보 ●'); hi = lines.length - 1; }
+                var ins = [];
+                vals.forEach(function (kv) { var esc = kv[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), re = new RegExp('^(\\s*' + esc + '\\s*:).*$'); if (!lines.some(function (l) { return re.test(l); })) ins.push(kv[0] + ' : ' + kv[1]); });
+                lines.splice.apply(lines, [hi + 1, 0].concat(ins));
             }
             var TV = polTvSum(p), feeLine = '수수료(액면단가) : ' + (polFee(p.r).fee + Math.round(TV.man * 10000) - (PRE ? Math.round(PRE.man * 10000) : 0)).toLocaleString('ko-KR') + '원' + (p.r.g > 0 ? ' (단가표 상품권 ' + Math.round(p.r.g * 10000).toLocaleString('ko-KR') + '원)' : '') + (TV.n ? ' (TV 추가 ' + TV.txt + ' +' + TV.man + '만 포함)' : '') + (PRE ? ' (선납권 ' + won(PRE.a) + ' -' + PRE.man + '만 반영)' : ''), fi = -1, si = -1;
             lines.forEach(function (l, i) { if (/^\s*수수료\(액면단가\)\s*:/.test(l)) fi = i; if (si < 0 && /^\s*설치비\s*:/.test(l)) si = i; });
@@ -15811,7 +15821,7 @@
             var o = { set: {}, chk: [] }, S = function (k, val) { val = String(val || '').trim(); if (val) o.set[k] = val; };
             S('name', v('이름'));
             var rrn = dg(v('주민번호(전체)')); if (rrn.length >= 6) S('birth', rrn.slice(0, 6));
-            S('phone', mfPhone(v('휴대폰번호')));
+            var ph0 = v('휴대폰번호'); if (/^0\d{8,10}$/.test(dg(ph0))) S('phone', mfPhone(ph0)); else if (ph0) o.badPhone = ph0;   // 12-30.4: '휴대폰번호 : U+' 처럼 번호가 아니면 칸에 안 넣음
             S('addr', v('설치주소'));
             S('payBank', v('은행 /카드사'));
             S('payNo', v('계좌/카드번호'));
@@ -15848,7 +15858,7 @@
         }
         function intakeToForm(text, who, phone) {   // 접수 메모에 렌탈 · 모바일 상담 줄이 있으면 그 가입 확인서로, 아니면 유선 가입 확인서로
             var ph = digitsOnly(phone || intakeVal(text, '휴대폰번호'));
-            if (!clIsRent(text) && !clIsMob(text)) return intakeToWired(text, who);
+            if (!clIsRent(text) && !clIsMob(text)) return intakeToWired(text, who, /^01\d{8,9}$/.test(ph) ? ph : '');   // 12-30.4: 번호도 같이 넘김
             var ok = clIsRent(text) ? rtToForm(text, /^01\d{8,9}$/.test(ph) ? ph : '') : mobToForm(text, /^01\d{8,9}$/.test(ph) ? ph : '', who || intakeVal(text, '이름'));
             if (!ok) return;
             var M = mforms[clIsRent(text) ? 'wired' : 'mobile']; if (!M || !M.sheet) return;
@@ -15857,7 +15867,7 @@
             put('name', who || intakeVal(text, '이름')); put('birth', rrn.length >= 6 ? rrn.slice(0, 6) : ''); put('addr', intakeVal(text, '설치주소'));
             if (M.appSync) M.appSync();
         }
-        function intakeToWired(text, who) {   // [가입확인서로 이동]: 유선 가입 확인서를 열고 접수 메모 내용을 칸에 채움 (채운 뒤에도 직접 고칠 수 있음)
+        function intakeToWired(text, who, phone) {   // [가입확인서로 이동]: 유선 가입 확인서를 열고 접수 메모 내용을 칸에 채움 (채운 뒤에도 직접 고칠 수 있음)
             var cur = mforms.wired;
             if (cur && cur.sheet) {
                 var used = cur.saved || [].some.call(cur.sheet.querySelectorAll('[data-mf]'), function (el) {
@@ -15879,6 +15889,11 @@
                 var el = sh.querySelector('[data-mf="' + k + '"]'); if (!el || el.checked) return;
                 el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); n++;
             });
+            (function () {   // 12-30.4: 접수 메모의 휴대폰번호가 비었거나 번호가 아니면 → 신분증 요청·상담 리스트에서 받은 번호로
+                var pe = sh.querySelector('[data-mf="phone"]'); if (!pe) return;
+                if (!/^0\d{8,10}$/.test(digitsOnly(pe.value || '')) && phone) { pe.value = mfPhone(phone); pe.dispatchEvent(new Event('input', { bubbles: true })); n++; }
+                if (o.badPhone && !/^0\d{8,10}$/.test(digitsOnly(pe.value || ''))) setTimeout(function () { toast('⚠ 접수 메모의 휴대폰번호 칸에 번호가 아닌 "' + String(o.badPhone).slice(0, 12) + '"이(가) 적혀 있어 넣지 않았어요. 가입 확인서 휴대폰 번호를 직접 적어 주세요.'); }, 600);
+            })();
             if (M.appSync) M.appSync();
             M.feeSig = M.fee || M.pg ? regFeeSig(regFromForm(sh, 'wired', ymd(new Date()))) : '';   // 12-14.9: 상담에서 고른 상품 (저장 전에 상품을 바꾸면 수수료 새로 계산)
             window.scrollTo(0, 0);
