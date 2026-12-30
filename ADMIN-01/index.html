@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8+3tG+4msuWJLzl6x1ytTBkH08s0FCFTpwPtqObfm84='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RKoadyoVYGqyByXujkFXksXj7CQ3LZm23oEIgGzaEzU='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2162,6 +2162,8 @@
         .hc-row { display: grid; grid-template-columns: 22px 120px 1fr auto; gap: 6px; align-items: center; padding: 5px 4px; border-top: 1px solid #EDF2F7; font-size: 13.5px; line-height: 1.45; }
         .hc-row.warn { background: #FFFAEB; } .hc-row.bad { background: #FDECEC; color: #8A1C12; } .hc-row .btn { white-space: nowrap; }
         @media (max-width: 640px) { .hc-row { grid-template-columns: 22px 1fr auto; } .hc-row > b { grid-column: 2; grid-row: 1; } .hc-row > :last-child { grid-column: 3; grid-row: 1; } .hc-row .hc-txt { grid-column: 2 / 4; grid-row: 2; } }
+        .hc-er { margin-top: 8px; padding: 8px; background: #F7FAFC; border: 1px solid #E2E8F0; border-radius: 8px; max-height: 320px; overflow: auto; } .hc-er-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+        .hc-er-it { padding: 6px 0; border-top: 1px dashed #E2E8F0; font-size: 13px; } .hc-er-it code { display: block; white-space: pre-wrap; word-break: break-all; color: #9B2C2C; margin: 2px 0; } .hc-er-it small { color: #718096; word-break: break-all; }
         .pg-box { background: #F4FAF1; border: 1px solid #BFD9B3; border-radius: 8px; padding: 0; font-size: 13px; }
         .pg-box > summary { cursor: pointer; padding: 7px 12px; font-weight: 700; list-style: none; }
         .pg-box > summary::-webkit-details-marker { display: none; }
@@ -2637,7 +2639,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-28.2';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-29.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -3925,7 +3927,23 @@
         /* ---------- 12-24.1 🩺 오늘 점검 (대표님만 · 오늘 화면 맨 위) ----------
            저장 · 콜 인입 · 착신 휴대폰 · 홈페이지 인입 · 광고 반복 클릭 · AI 요약 실패 · 스캔 안 한 확인서 · 단가표 날짜 · 화면 버전을 한눈에
            읽기만 함 (서버에 쓰지 않음) · 홈페이지 인입은 3분에 한 번만 새로 받음 */
-        function hcFresh() { return { at: 0, items: null, err: '', busy: false, sw: null, swAt: 0, swErr: '', swBusy: false }; }
+        function hcFresh() { return { at: 0, items: null, err: '', busy: false, sw: null, swAt: 0, swErr: '', swBusy: false, er: null, erAt: 0, erBusy: false, erOpen: false }; }
+        /* 12-29.1 🐞 화면 오류 자동 기록: 이 화면에서 난 자바스크립트 오류를 서버(1120-36 errRep)로 · 한 번 열 때 최대 5가지 · 같은 오류 1번 · 오류 글·위치·버전만 (손님 정보 X) */
+        var errSeen = Object.create(null), errSent = 0, errQ = [];
+        function errReport(msg, at) {
+            try {
+                msg = String(msg || '').slice(0, 200); at = String(at || '').slice(0, 160);
+                if (!msg || /ResizeObserver loop|^Script error\.?$|Failed to fetch|NetworkError|Load failed|extension:\/\//i.test(msg + ' ' + at)) return;
+                var k = msg + '|' + at; if (errSeen[k] || errSent >= 5) return; errSeen[k] = 1; errSent++;
+                var pg = ''; try { pg = String(state.view || ''); } catch (e0) { /* 첫 화면 */ }
+                var p = { w: 'admin', pg: pg, v: APP_VERSION, m: msg, at: at, dev: /iPhone|iPad|Android/i.test(navigator.userAgent || '') ? 'm' : 'pc', ua: String(navigator.userAgent || '').replace(/^Mozilla\/5\.0 /, '').slice(0, 60) };
+                var send = function () { var u = ''; try { u = (db && db.drive && db.drive.url) || teamUrl || ''; } catch (e1) { u = ''; } if (!u) return false; driveCall(u, 'errRep', p).then(null, function () { }); return true; };
+                if (!send() && errQ.length < 5) errQ.push(send);
+            } catch (e) { /* 기록 실패는 화면에 영향 없음 */ }
+        }
+        window.addEventListener('error', function (ev) { if (!ev || !ev.message) return; var f = String(ev.filename || ''); if (f && f.indexOf(location.origin) !== 0) return; errReport(ev.message, f.split('/').pop().split('?')[0] + ':' + (ev.lineno || 0) + ':' + (ev.colno || 0) + (ev.error && ev.error.stack ? ' ' + String(ev.error.stack).split('\n')[1] : '')); });
+        window.addEventListener('unhandledrejection', function (ev) { var r = ev && ev.reason; if (!r || r.code || r.serverMessage || r.name === 'AbortError' || !r.stack) return; errReport('Promise: ' + (r.message || r), String(r.stack).split('\n')[1] || ''); });
+        setInterval(function () { if (errQ.length) { var q = errQ.splice(0); q.forEach(function (f) { if (!f() && errQ.length < 5) errQ.push(f); }); } }, 30000);   // 로그인 전에 난 오류는 서버 주소가 생기면 보냄
         var hc = hcFresh();
         function hcVsLoad() {
             if (!authed || !db || !driveOn() || hc.busy || Date.now() - hc.at < 180000) return;
@@ -3939,9 +3957,24 @@
             ibCall('siteSt', {}).then(function (r) { if (mine !== hc) return; hc.swBusy = false; hc.swErr = ''; hc.swAt = Date.now(); hc.sw = r || {}; if (state.view === 'today') render(); },
                 function (e) { if (mine !== hc) return; hc.swBusy = false; hc.swErr = driveErrText(e) || '확인 실패'; hc.swAt = Date.now(); if (state.view === 'today') render(); });
         }
+        function hcErLoad() {   // 12-29.1 🐞 서버에 쌓인 화면 오류 (5분에 한 번)
+            if (!authed || !db || !driveOn() || hc.erBusy || Date.now() - hc.erAt < 300000) return;
+            hc.erBusy = true; var mine = hc;
+            ibCall('errList', {}).then(function (r) { if (mine !== hc) return; hc.erBusy = false; hc.erAt = Date.now(); hc.er = (r && Array.isArray(r.list)) ? r.list : []; if (state.view === 'today') render(); },
+                function () { if (mine !== hc) return; hc.erBusy = false; hc.erAt = Date.now(); hc.er = null; });   // 예전 서버(1120-35 이하): 줄을 안 보임
+        }
+        function hcErList() { var t = Date.now() - 86400000; return (hc.er || []).filter(function (x) { return x && x.t > t; }); }
+        function hcErText(L) { return L.map(function (x) { return '[' + (x.w === 'admin' ? '사거리온' : '홈페이지') + ' ' + (x.pg || '-') + '] ' + fmtDT(x.t) + ' · ' + (x.n || 1) + '번 · ' + (x.v || '') + ' · ' + (x.dev === 'm' ? '휴대폰' : 'PC') + '\n  ' + x.m + (x.at ? '\n  @ ' + x.at : '') + (x.ua ? '\n  ' + x.ua : ''); }).join('\n'); }
+        function hcErRow(add) {
+            if (!hc.er) return;
+            var L = hcErList(), na = L.filter(function (x) { return x.w === 'admin'; }).length;
+            if (!L.length) { add('ok', '🐞', '화면 오류', '최근 24시간 사거리온·홈페이지 화면 오류 기록이 없어요.'); return; }
+            var top = L[0];
+            add('warn', '🐞', '화면 오류', '최근 24시간 ' + L.length + '가지 (사거리온 ' + na + ' · 홈페이지 ' + (L.length - na) + ') — 가장 최근 ' + ibHms(top.t) + ' ' + (top.w === 'admin' ? '사거리온' : '홈페이지') + ': ' + String(top.m).slice(0, 60) + ' · [자세히]에서 [팀장에게 보낼 글 복사]로 보내 주세요.', function () { hc.erOpen = !hc.erOpen; render(); }, hc.erOpen ? '닫기' : '자세히');
+        }
         function hcSwRow(add) {
             var S = hc.sw, L = S && S.last, ago = L && L.t ? Math.round((Date.now() - L.t) / 60000) : 0;
-            var HOW = { dns: '주소록(DNS) 문제', ssl: '보안 인증서 문제', http: '서버 오류', content: '다른 화면이 나옴', timeout: '응답 늦음', net: '연결 안 됨' };
+            var HOW = { cache: '서버 기억 남음', dns: '주소록(DNS) 문제', ssl: '보안 인증서 문제', http: '서버 오류', content: '다른 화면이 나옴', timeout: '응답 늦음', net: '연결 안 됨' };
             if (!S) { add(hc.swErr ? 'warn' : 'ok', '🌐', '홈페이지 접속', hc.swErr ? '자동 감시 결과를 못 받았어요 — 서버(Apps Script)를 1120-34 이상으로 배포했는지 확인해 주세요. 배포했다면 5분 뒤 다시 확인해요.' : '자동 감시 결과를 받는 중이에요.'); return; }
             if (!L || !S.trig) { add('warn', '🌐', '홈페이지 접속', '자동 감시가 아직 꺼져 있어요 — Apps Script 편집기에서 siteWatchSetup을 한 번 실행해 주세요.'); return; }
             if (!L.ok) {
@@ -3950,7 +3983,8 @@
                 return;
             }
             if (ago > 45) { add('warn', '🌐', '홈페이지 접속', '자동 감시가 ' + ago + '분째 안 돌았어요 (마지막 ' + ibHms(L.t) + ' 정상). Apps Script에서 siteWatchSetup을 다시 실행해 주세요.'); return; }
-            add('ok', '🌐', '홈페이지 접속', ibHms(L.t) + ' 확인 · 홈페이지·사거리온 모두 열려요 (서버가 15분마다 직접 열어 봄 · 안 열리면 대표님 메일)');
+            var cch = (L.list || []).filter(function (x) { return x.why === 'cache'; }).length;
+            add('ok', '🌐', '홈페이지 접속', ibHms(L.t) + ' 확인 · 홈페이지·사거리온 모두 열려요 (서버가 15분마다 직접 열어 봄 · 안 열리면 대표님 메일)' + (cch ? ' · 감시 서버가 예전 DNS 답을 아직 기억 중인 주소 ' + cch + '곳(공개 DNS는 정상 · 곧 풀려요)' : ''));
         }
         function hcChecks() {   // [{ lv: ok|warn|bad, ic, name, txt, go: 화면 이름 | fn }]
             var out = [], now = new Date(), hm = now.getHours() * 60 + now.getMinutes(), work = hm >= 600 && hm <= 1170, noon = work && hm >= 720;
@@ -3980,7 +4014,7 @@
                         : ib.phones.length + '대 모두 신호가 오고 있어요.', 'calls');
                 }
             }
-            hcSwRow(add);
+            hcSwRow(add); hcErRow(add);
             var V = vs.pv === 'day' && vs.items && vs.at > hc.at ? vs.items : hc.items;
             if (!V) add(hc.err ? 'warn' : 'ok', '🏠', '홈페이지 인입', hc.err ? '기록을 못 불러왔어요: ' + hc.err + ' (3분 뒤 다시 확인해요)' : '불러오는 중이에요.', 'calls');
             else {
@@ -4014,7 +4048,7 @@
         function hcPanel() {
             if (!isBoss() || !db || !driveOn()) return null;   // 이 기기 전용 저장이면 위쪽 안내(driveBanner)로 충분
             if (!ib.timer) setTimeout(ibStart, 0);
-            hcVsLoad(); hcSwLoad();
+            hcVsLoad(); hcSwLoad(); hcErLoad();
             var L; try { L = hcChecks(); } catch (e) { return h('section', { class: 'panel hc warn', 'data-fk': 'hc' }, h('div', { class: 'hc-head' }, h('b', {}, '🩺 오늘 점검'), h('span', { class: 'hc-sum' }, '점검표를 만들지 못했어요. 다른 화면은 그대로 써도 돼요.'))); }
             var nb = L.filter(function (o) { return o.lv === 'bad'; }).length, nw = L.filter(function (o) { return o.lv === 'warn'; }).length, lv = nb ? 'bad' : nw ? 'warn' : 'ok';
             return h('section', { class: 'panel hc ' + lv, 'data-fk': 'hc', 'aria-label': '오늘 점검' },
@@ -4022,7 +4056,13 @@
                 L.map(function (o) {
                     var bt = o.go ? h('button', { type: 'button', class: 'btn btn-sm', 'data-hc-go': typeof o.go === 'string' ? o.go : 'fn', onclick: function () { if (typeof o.go === 'function') { o.go(); return; } state.view = o.go; if (o.go === 'forms') state.form = ''; render(); window.scrollTo(0, 0); } }, o.bt || '보기') : h('span');
                     return h('div', { class: 'hc-row ' + o.lv, 'data-hc': o.name }, h('span', { 'aria-hidden': 'true' }, o.lv === 'bad' ? '⛔' : o.lv === 'warn' ? '⚠️' : '✅'), h('b', {}, o.ic + ' ' + o.name), h('span', { class: 'hc-txt' }, o.txt), bt);
-                }));
+                }),
+                hc.erOpen && hcErList().length ? (function () {   // 12-29.1 🐞 화면 오류 자세히
+                    var EL = hcErList(), txt = '🐞 화면 오류 기록 (최근 24시간 · ' + APP_VERSION + ')\n' + hcErText(EL);
+                    return h('div', { class: 'hc-er', 'data-fk': 'hc-er' },
+                        h('div', { class: 'hc-er-top' }, h('b', {}, '🐞 화면 오류 ' + EL.length + '가지'), h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { copyText(txt).then(function (ok) { toast(ok ? '복사했어요. 팀장 대화창에 붙여 넣어 주세요.' : '길게 눌러 직접 복사해 주세요.'); }); } }, '📋 팀장에게 보낼 글 복사')),
+                        EL.map(function (x) { return h('div', { class: 'hc-er-it' }, h('div', {}, h('b', {}, (x.w === 'admin' ? '사거리온 · ' + (x.pg || '-') : '홈페이지 · ' + (x.pg || '/'))), ' · ' + fmtDT(x.t) + ' · ' + (x.n || 1) + '번' + (x.dev === 'm' ? ' · 휴대폰' : ' · PC') + (x.v ? ' · ' + x.v : '')), h('code', {}, x.m), x.at ? h('small', {}, '위치 ' + x.at) : null); }));
+                })() : null);
         }
         function renderToday() {
             var now = new Date(), today = ymd(now);

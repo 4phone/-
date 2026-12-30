@@ -1,4 +1,4 @@
-/* 사거리인터넷 홈페이지 인입 기록 — 렌탈(rental.html)·사업장(boss.html) 페이지용 (12-24)
+/* 사거리인터넷 홈페이지 인입 기록 — 렌탈(rental.html)·사업장(boss.html) 페이지용 (12-24 · 12-29 화면 오류 자동 기록 추가)
    메인(index.html)과 같은 규칙: 이 창에서 처음 들어왔을 때 한 번, 어떤 경로로 왔는지 · 광고(구글·네이버)는 부정클릭 확인용 IP·기기 표시·7일 클릭 수
    기록을 못 보내도 페이지는 그대로 동작해요. 같은 탭에서 메인 → 렌탈로 옮겨 가면 다시 기록하지 않아요. */
 (function () {
@@ -17,6 +17,20 @@
         catch (e) { try { if (navigator.sendBeacon) navigator.sendBeacon(IB_URL, new Blob([body], { type: 'text/plain;charset=utf-8' })); } catch (e2) { /* 무시 */ } }
     }
     function isMobile() { return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || window.innerWidth <= 950; }
+    (function () {   // 12-29 🐞 화면 오류 자동 기록 → 사거리온 🩺 오늘 점검 (오류 글·위치만 · 손님 정보 X · 한 번 열 때 최대 3가지 · 실패해도 화면 그대로)
+        var seen = {}, cnt = 0;
+        function rep(m, at) {
+            try {
+                m = String(m || '').slice(0, 200); at = String(at || '').slice(0, 160);
+                if (!m || cnt >= 3 || /Script error|ResizeObserver|Failed to fetch|NetworkError|Load failed|extension:\/\//i.test(m + ' ' + at)) return;
+                var k = m + '|' + at; if (seen[k]) return; seen[k] = 1; cnt++;
+                var ev = { action: 'errRep', w: 'home', pg: String(location.pathname || '/').slice(0, 40), m: m, at: at, dev: isMobile() ? 'm' : 'pc', ua: String(navigator.userAgent || '').replace(/^Mozilla\/5\.0 /, '').slice(0, 60) };
+                if (IB_URL) send(ev); else if (waiting.length < 20) waiting.push(ev);
+            } catch (e) { /* 무시 */ }
+        }
+        window.addEventListener('error', function (e) { if (!e || !e.message) return; var f = String(e.filename || ''); if (f && f.indexOf(location.origin) !== 0) return; rep(e.message, f.split('/').pop() + ':' + (e.lineno || 0) + ':' + (e.colno || 0)); });
+        window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; if (!r || !r.stack) return; rep('Promise: ' + (r.message || r), String(r.stack).split('\n')[1] || ''); });
+    })();
         var SG_AD_DAYS = 7, SG_AD_WARN = 3;
         function sgAdList() { try { var l = JSON.parse(localStorage.getItem('sg_adc') || '[]'); return Array.isArray(l) ? l.filter(function (x) { return x && typeof x.t === 'number'; }) : []; } catch (e) { return []; } }
         function sgAdMark() {

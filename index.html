@@ -4328,6 +4328,20 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             }
         }
         function isMobile() { return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || window.innerWidth <= 950; }
+        (function () {   // 12-29 🐞 화면 오류 자동 기록 → 사거리온 🩺 오늘 점검 (오류 글·위치만 · 손님 정보 X · 한 번 열 때 최대 3가지 · 실패해도 화면 그대로)
+            var seen = {}, cnt = 0;
+            function rep(m, at) {
+                try {
+                    m = String(m || '').slice(0, 200); at = String(at || '').slice(0, 160);
+                    if (!m || cnt >= 3 || /Script error|ResizeObserver|Failed to fetch|NetworkError|Load failed|extension:\/\//i.test(m + ' ' + at)) return;
+                    var k = m + '|' + at; if (seen[k]) return; seen[k] = 1; cnt++;
+                    var ev = { action: 'errRep', w: 'home', pg: String(location.pathname || '/').slice(0, 40), m: m, at: at, dev: isMobile() ? 'm' : 'pc', ua: String(navigator.userAgent || '').replace(/^Mozilla\/5\.0 /, '').slice(0, 60) };
+                    if (IB_URL) send(ev); else if (waiting.length < 20) waiting.push(ev);
+                } catch (e) { /* 무시 */ }
+            }
+            window.addEventListener('error', function (e) { if (!e || !e.message) return; var f = String(e.filename || ''); if (f && f.indexOf(location.origin) !== 0) return; rep(e.message, f.split('/').pop() + ':' + (e.lineno || 0) + ':' + (e.colno || 0)); });
+            window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; if (!r || !r.stack) return; rep('Promise: ' + (r.message || r), String(r.stack).split('\n')[1] || ''); });
+        })();
 
         // 다이렉트 접수: 관리자 페이지 [다이렉트 접수 확인]에서 불러올 수 있게, 이 기기에서 암호화한 내용만 서버에 보관 (서버는 읽을 수 없음)
         function urlNow() { return IB_URL ? Promise.resolve(IB_URL) : new Promise(function (ok) { urlCbs.push(ok); setTimeout(function () { ok(IB_URL); }, 8000); }); }
