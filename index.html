@@ -4523,6 +4523,13 @@ html.sgc-lock, html.sgc-lock body { overflow: hidden; }
             else if (/BAND\//.test(ua)) out = '밴드';
             else if (/daangn|karrot/i.test(ua)) out = '당근';
             else out = '직접 방문';
+            if (out === '네이버 광고') {   // 12-31 (대표님: 파워링크 꺼 둔 날 '네이버 광고'가 올라옴): 네이버가 붙이는 NaPm의 ct = 광고를 누른 시각(36진수 ms) → 30분 넘게 지난 주소면 예전에 연 광고 화면을 다시 연 것(탭 복원·뒤로 가기·즐겨찾기·주소 복사) → 새 광고 클릭 아님
+                var nct = /(?:^|\|)ct=([0-9a-z]{6,10})(?:\||$)/i.exec(q.napm || ''), cms = nct ? parseInt(nct[1], 36) : 0, age = cms ? Date.now() - cms : 0;
+                if (cms > 1500000000000 && (age > 1800000 || age < -600000)) {
+                    out = '예전 광고 주소';
+                    q.utm_campaign = q.utm_campaign || ('네이버 광고 클릭 ' + (age < 0 ? '시각 다름' : age < 5400000 ? Math.round(age / 60000) + '분 전' : age < 172800000 ? Math.round(age / 3600000) + '시간 전' : Math.round(age / 86400000) + '일 전'));
+                }
+            }
             return { src: out, ref: host, us: q.utm_source || '', um: q.utm_medium || '', uc: q.utm_campaign || '' };
         }
         try {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- 보안 정책(CSP): 이 페이지의 스크립트 외에는 실행하지 않고, 구글 Apps Script(공유 저장소 연동) 외의 외부 접속·전송·글꼴·이미지 불러오기를 모두 막습니다 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ISfvTnBFyqNF8EH/+9rR9kC5HZqDLIGiqs3+jh8uQh8='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZkJMkLz1bFIJyOu61nttJsl8TmEVtA9gG/FWWhTVll0='; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; worker-src blob:; connect-src 'self' https://script.google.com/macros/s/ https://script.googleusercontent.com https://modil.co.kr/api/feed/rental http://127.0.0.1:47615; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <!-- 관리자 전용 페이지: 검색엔진에 노출되지 않도록 설정 -->
     <meta name="robots" content="noindex, nofollow, noarchive">
@@ -2643,7 +2643,7 @@
         var AUTH_CODES = ['login_required', 'pending', 'disabled'];
         var BUILD_TEAM_URL = '';        // 시험용 빌드에서만 채움 (운영에서는 ADMIN-01/team.json 에서 서버 주소를 읽어요)
         var LAST_EMAIL_KEY = 'sageori_admin_last_email_v1';   // 로그인 화면에 미리 채워 둘 이메일
-        var APP_VERSION = '2026-12-30.5';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
+        var APP_VERSION = '2026-12-31.1';   // 로그인 화면 맨 아래에 표시: 예전 화면이 남아 있는지(캐시) 바로 알 수 있어요
         var teamUrl = '', teamCfgDone = false, teamCfgState = 'none', legacyOpen = false, keysOffered = false;   // teamCfgState: ok / none(파일 없음) / bad(내용 이상) / file(내 컴퓨터에서 연 파일)
         var uni = { mode: 'login', pending: null };            // 아이디 로그인 화면 상태 (pending: 승인을 기다리는 가입/중지된 계정)
         var DRIVE_POLL_MS = 30000;      // 화면을 열어 두면 30초마다 다른 직원의 변경 사항 확인 (전달하기 팝업도 이 주기로)
@@ -11660,7 +11660,7 @@
             return row ? { k: '재케어', name: row.n } : null;
         }
         function ibVisitNear(t) {   // 전화 오기 10분 안의 홈페이지 방문 (가장 가까운 것) → 그 방문의 유입 경로
-            var best = null; (ib.vs || []).forEach(function (v) { if (v.t <= t + 30000 && v.t >= t - 600000 && (!best || v.t > best.t)) best = v; });
+            var best = null; (ib.vs || []).forEach(function (v) { if (/^(직접 방문|예전 광고 주소|알 수 없음)$/.test(v.src || '')) return; if (v.t <= t + 30000 && v.t >= t - 600000 && (!best || v.t > best.t)) best = v; });   // 12-31.1 (대표님: 홈페이지 방문 아닌 전화가 '직접 방문 · 추정'으로 나옴): 직접 방문은 경로 정보가 없고 매장 PC·다른 손님일 때가 많아 추정에 안 씀
             return best;
         }
         function ibSrcInfo(x) {   // 경로: 직접 고른 값 > 누른 버튼 > (착신) 기존 고객·재케어 > 10분 안 방문 추정 > 모름
@@ -11668,7 +11668,7 @@
             if (x.kind !== 'rcv') return { v: ibSrcGuess(x), n: '' };
             var k = ibKnown(x.phone, x.t); if (k) return { v: k.k, n: k.name };
             if (x.ctn) return { v: '저장 연락처', n: x.ctn };   // 구글 연락처에 저장된 번호 (거래처·지인 등)
-            var vv = ibVisitNear(x.t); if (vv) return { v: vv.src || '홈페이지', n: '추정 · ' + pad2(new Date(vv.t).getHours()) + ':' + pad2(new Date(vv.t).getMinutes()) + ' 홈페이지 방문' };
+            var vv = /^(0\d{1,2})?1[5-9]\d{6}$/.test(digitsOnly(x.phone || '')) ? null : ibVisitNear(x.t); if (vv) return { v: vv.src || '홈페이지', n: '추정 · ' + pad2(new Date(vv.t).getHours()) + ':' + pad2(new Date(vv.t).getMinutes()) + ' 홈페이지 방문' };
             return { v: '모름', n: '직접 전화' };
         }
         function ibSrcText(x) { var i = ibSrcInfo(x); return i.v + (i.n ? ' · ' + i.n : ''); }
@@ -12301,6 +12301,7 @@
         var VS_GROUPS = ['전단·QR', '구글', '네이버', '카카오', '인스타그램', '다음', '유튜브', '페이스북', '당근', '밴드', '블로그', '빙·줌', '직접 방문', '기타'];
         function vsGroup(src) {   // 자세한 경로 → 큰 묶음 (구글 검색·구글 앱·구글 광고 → 구글)
             var s = String(src || '');
+            if (s === '예전 광고 주소') return '직접 방문';   // 12-31.1: 예전에 연 광고 화면을 다시 연 것 = 새로 들어온 경로 아님
             if (/^광고·링크:.*(전단|현수막|flyer|print|qr)/i.test(s)) return '전단·QR';   // 11-27.1
             if (/구글|google|gmail/i.test(s)) return '구글';
             if (/^광고·링크:.*kakao/i.test(s)) return '카카오';
@@ -12325,6 +12326,7 @@
             if (/전단|flyer|leaflet|print|poster|qr/i.test(u + ' ' + s)) return ['📄 전단지 QR' + (area ? ' (' + area + ')' : ''), '전단지의 QR 코드를 휴대폰으로 찍고 들어왔어요' + (area ? ' — ' + area + ' 지역에 돌린 전단' : '')];
             if (/bizboard|비즈보드/i.test(u) || (/kakao|카카오/i.test(String(x.us || '')) && /cpc|cpm|display|ad|광고/i.test(String(x.um || '')))) return ['💬 카카오톡 광고', '카카오톡 채팅 목록 위 광고 배너를 누르고 들어왔어요'];
             if (/(^|\s)(sms|lms|mms|문자)/i.test(u)) return ['✉️ 문자 링크', '보낸 문자 속 링크를 누르고 들어왔어요'];
+            if (s === '예전 광고 주소') return ['↩️ 예전 광고 주소', '예전에 네이버 광고를 눌러 열었던 화면을 다시 열었어요 (탭 다시 열기·뒤로 가기·즐겨찾기·주소 복사) — 새 광고 클릭이 아니라 광고비가 안 나가요' + (x.uc ? ' · ' + x.uc : '')];   // 12-31.1 (대표님: 파워링크 꺼 둔 날 '네이버 광고'로 올라옴)
             if (s === '구글 광고') return ['🔵 구글 광고', '구글에서 검색한 뒤 광고를 누르고 들어왔어요'];
             if (s === '네이버 광고') return ['🟢 네이버 광고', '네이버에서 검색한 뒤 파워링크 광고를 누르고 들어왔어요'];
             if (/블로그|티스토리/.test(s)) return ['📝 ' + s, '블로그 글 속 링크를 누르고 들어왔어요'];
@@ -12351,7 +12353,7 @@
             if (x.kr) a.push('광고 ' + x.kr + '위');
             return a.join(' · ');
         }
-        function vsDetail(x) { var q = /\?(.+)$/.exec(String(x.page || '').replace(/\s*\[frame\]$/, '')); return [x.ip ? 'IP ' + x.ip : '', x.adn >= 3 ? '⚠ 7일 광고 클릭 ' + x.adn + '번째' : x.adn ? '7일 광고 클릭 ' + x.adn + '번째' : '', x.ref, x.us ? 'utm: ' + x.us + (x.um ? '/' + x.um : '') + (x.uc ? '/' + x.uc : '') : '', q ? '주소 표시: ' + q[1] : '', /\[frame\]$/.test(x.page || '') ? '다른 주소 안(프레임)에서 열림' : ''].filter(Boolean).join(' · '); }
+        function vsDetail(x) { var q = /\?(.+)$/.exec(String(x.page || '').replace(/\s*\[frame\]$/, '')); return [x.ip ? 'IP ' + x.ip : '', x.adn >= 3 ? '⚠ 7일 광고 클릭 ' + x.adn + '번째' : x.adn ? '7일 광고 클릭 ' + x.adn + '번째' : '', x.ref, x.us ? 'utm: ' + x.us + (x.um ? '/' + x.um : '') + (x.uc ? '/' + x.uc : '') : x.src === '예전 광고 주소' && x.uc ? x.uc : '', q ? '주소 표시: ' + q[1] : '', /\[frame\]$/.test(x.page || '') ? '다른 주소 안(프레임)에서 열림' : ''].filter(Boolean).join(' · '); }
         function vsExcel(pv, btn) {
             if (!driveOn()) { toast('공유 저장소를 연결한 기기에서 내려받을 수 있어요.'); return; }
             var label = btn.textContent; btn.disabled = true; btn.textContent = '만드는 중...';
